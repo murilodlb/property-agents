@@ -13,7 +13,8 @@ import pandas as pd
 
 import mcp_server.server as srv
 from src.catalog import load_catalog
-from src.questions import PERGUNTAS, SYSTEM_PROMPT_PTBR, checagem_automatica
+from src.metrics import _check_expected_tool
+from src.questions import PERGUNTAS, PROP_ID_RE, SYSTEM_PROMPT_PTBR, checagem_automatica
 
 
 def test_real_catalog_cleaning_invariants() -> None:
@@ -286,8 +287,47 @@ def test_questions_suite_and_checagem() -> None:
         "fora_do_escopo": 3,
     }
     for q in PERGUNTAS:
-        primary_tool = q["ferramenta"].split("|")[0]
+        required = q.get("ferramentas_obrigatorias")
+        synthetic_tools = (
+            [pat.split("|")[0] for pat in required]
+            if required
+            else [q["ferramenta"].split("|")[0]]
+        )
         errs = checagem_automatica(
-            q, {"resposta": q["gabarito"], "ferramentas_usadas": [primary_tool]}
+            q, {"resposta": q["gabarito"], "ferramentas_usadas": synthetic_tools}
         )
         assert not errs, f"Q{q['id']} self-check failed: {errs}"
+
+
+def test_multitool_trajectory_enforcement() -> None:
+    by_id = {int(q["id"]): q for q in PERGUNTAS}
+    for qid in (3, 5, 9, 10, 15):
+        q = by_id[qid]
+        required = q.get("ferramentas_obrigatorias")
+        assert isinstance(required, list) and len(required) >= 2
+
+        partial_tools = [required[0].split("|")[0]]
+        partial_errs = checagem_automatica(
+            q, {"resposta": q["gabarito"], "ferramentas_usadas": partial_tools}
+        )
+        assert any("ferramenta_obrigatoria_ausente" in err for err in partial_errs), qid
+        assert _check_expected_tool(q, partial_tools) is False
+
+        full_tools = [pat.split("|")[0] for pat in required]
+        assert checagem_automatica(
+            q, {"resposta": q["gabarito"], "ferramentas_usadas": full_tools}
+        ) == []
+        assert _check_expected_tool(q, full_tools) is True
+
+
+def test_prompts_and_mcp_docstrings_hardening() -> None:
+    assert PROP_ID_RE.findall(SYSTEM_PROMPT_PTBR) == []
+    assert PROP_ID_RE.findall(srv.catalog_schema()) == []
+
+    buscar_doc = srv.buscar_imoveis.__doc__ or ""
+    assert "Rio Grande do Norte" in buscar_doc
+    assert "DEIXE OMITIDO" in buscar_doc
+
+    sim_doc = srv.simular_compra_financiamento.__doc__ or ""
+    assert "taxa_juros_anual_pct=10.5" in sim_doc
+    assert "Apenas ``imovel_id`` é obrigatório" in sim_doc

@@ -60,7 +60,13 @@ def _save_rows_csv(rows: Sequence[BenchmarkRow], output_path: Path) -> None:
 
 
 def _check_expected_tool(pergunta_dict: dict[str, Any], ferramentas_usadas: list[str]) -> bool:
-    """Return True if at least one called tool matches ``pergunta_dict['ferramenta']``."""
+    """Return True if called tools satisfy ``ferramentas_obrigatorias`` or ``ferramenta``."""
+    required_tools = pergunta_dict.get("ferramentas_obrigatorias")
+    if required_tools:
+        return all(
+            any(re.search(str(pat), tool, re.IGNORECASE) for tool in ferramentas_usadas)
+            for pat in required_tools
+        )
     pattern = str(pergunta_dict.get("ferramenta") or "").strip()
     if not pattern:
         return True

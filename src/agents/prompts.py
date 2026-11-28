@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
 from src.questions import SYSTEM_PROMPT_PTBR
 
-REGRAS_FERRAMENTAS = (
-    "Regras de uso das ferramentas:\n"
+REGRAS_POR_FERRAMENTA: dict[str, str] = {
+    "buscar_imoveis": (
+        "- Para buscas com filtros (cidade, bairro, tipo, preço máximo, quartos), use "
+        "`buscar_imoveis` com o `ordenar_por` adequado."
+    ),
+    "detalhes_imovel": "- Para dados de um imóvel específico, use `detalhes_imovel`.",
+    "comparar_imoveis": "- Para comparar 2 a 4 imóveis, use `comparar_imoveis`.",
+    "avaliar_investimento": (
+        "- Para P/VP, valor patrimonial, ágio/deságio, use `avaliar_investimento`."
+    ),
+    "simular_compra_financiamento": (
+        "- Para financiamento SAC/PRICE, use `simular_compra_financiamento`."
+    ),
+    "estatisticas_mercado": (
+        "- Para contagens, medianas e médias de um conjunto, use `estatisticas_mercado`."
+    ),
+}
+
+REGRAS_GERAIS_FERRAMENTAS = (
     "- Toda informação sobre imóveis deve vir de uma ferramenta; nunca responda de memória.\n"
-    "- Para buscas com filtros (cidade, bairro, tipo, preço máximo, quartos), use "
-    "`buscar_imoveis` com o `ordenar_por` adequado.\n"
-    "- Para dados de um imóvel específico, use `detalhes_imovel`.\n"
-    "- Para comparar 2 a 4 imóveis, use `comparar_imoveis`.\n"
-    "- Para P/VP, valor patrimonial, ágio/deságio, use `avaliar_investimento`.\n"
-    "- Para financiamento SAC/PRICE, use `simular_compra_financiamento`.\n"
-    "- Para contagens, medianas e médias de um conjunto, use `estatisticas_mercado`.\n"
     "- Se uma ferramenta retornar ERRO, leia a mensagem, corrija os argumentos e tente de "
     "novo; se o imóvel não existir, diga claramente que ele não consta no estoque.\n"
     "- Não confie em valores informados pelo usuário na pergunta: confira-os nas ferramentas "
@@ -22,6 +35,13 @@ REGRAS_FERRAMENTAS = (
     "diga que essa informação não está disponível em vez de inventar.\n"
     "- Responda de forma objetiva, com os números retornados pelas ferramentas e citando "
     "o imovel_id de cada imóvel."
+)
+
+REGRAS_FERRAMENTAS = (
+    "Regras de uso das ferramentas:\n"
+    + "\n".join(REGRAS_POR_FERRAMENTA.values())
+    + "\n"
+    + REGRAS_GERAIS_FERRAMENTAS
 )
 
 
@@ -74,7 +94,7 @@ REVISAO_TEMPLATE = (
 
 # ── Supervisor with specialists ────────────────────────────────────────────────
 
-ESPECIALISTAS: dict[str, dict[str, object]] = {
+ESPECIALISTAS: dict[str, dict[str, Any]] = {
     "pesquisador_mercado": {
         "ferramentas": ["buscar_imoveis", "estatisticas_mercado"],
         "descricao": (
@@ -100,15 +120,34 @@ ESPECIALISTAS: dict[str, dict[str, object]] = {
 }
 
 
-def especialista_system(nome: str, base_prompt: str) -> str:
+def filtrar_esquema_para_especialista(esquema: str) -> str:
+    """Remove the global 6-tool listing from ``estoque://esquema`` for specialists."""
+    return re.sub(
+        r"## Ferramentas Dispon[ií]veis.*?(?=## Campos Dispon[ií]veis)",
+        "",
+        esquema,
+        flags=re.DOTALL,
+    )
+
+
+def especialista_system(nome: str, esquema: str) -> str:
     info = ESPECIALISTAS[nome]
+    ferramentas = [str(f) for f in info["ferramentas"]]
+    lista_ferramentas = ", ".join(ferramentas)
+    regras_proprias = "\n".join(REGRAS_POR_FERRAMENTA[f] for f in ferramentas)
+    esquema_filtrado = filtrar_esquema_para_especialista(esquema)
     return (
         f"Você é o especialista '{nome}' de uma equipe imobiliária coordenada por um "
         f"supervisor. Sua especialidade: {info['descricao']}\n"
+        f"Você tem acesso APENAS às seguintes ferramentas: {lista_ferramentas}. "
+        "Nunca mencione nem tente usar ferramentas fora desta lista.\n"
         "Execute SOMENTE a tarefa delegada, usando suas ferramentas, e devolva um relatório "
         "curto e factual com os imovel_id e números exatos retornados pelas ferramentas "
         "(incluindo mensagens de ERRO ou dados inexistentes).\n\n"
-        f"{base_prompt}"
+        f"{SYSTEM_PROMPT_PTBR}\n\n"
+        f"Regras de uso das suas ferramentas:\n{regras_proprias}\n"
+        f"{REGRAS_GERAIS_FERRAMENTAS}\n\n"
+        f"{esquema_filtrado}"
     )
 
 
@@ -119,11 +158,25 @@ def supervisor_system() -> str:
         "Norte. Você não acessa o estoque diretamente: delega tarefas aos especialistas e "
         "decide quando há informação suficiente para responder.\n"
         f"Especialistas disponíveis:\n{linhas}\n\n"
+        "Regras obrigatórias de roteamento:\n"
+        "1. Roteamento direto por imovel_id: se a pergunta citar um ou mais imovel_id "
+        "específicos (para consultar ficha, comparar, calcular P/VP, verificar ágio/deságio "
+        "ou simular financiamento), delegue DIRETAMENTE para `analista_imoveis` "
+        "(ficha/comparação) ou `analista_financeiro` (P/VP, ágio/deságio, simulação). "
+        "NUNCA delegue consultas por imovel_id ao `pesquisador_mercado`.\n"
+        "2. Roteamento para `pesquisador_mercado`: use APENAS quando for necessário descobrir "
+        "imóveis por filtros ou calcular estatísticas agregadas de cidade/bairro/tipo.\n"
+        "3. Proibição de inventar filtros, IDs ou intervalos: repasse em `instrucao` SOMENTE "
+        "os filtros e códigos presentes na pergunta do cliente ou nos relatórios anteriores. "
+        "NUNCA invente filtros ausentes (não acrescente tipo='casa', fonte='anúncios', "
+        "financiamento='sim' nem use imovel_id como bairro), NUNCA use IDs fictícios/"
+        "placeholder (como 12345 ou 67890) e NUNCA transforme dois códigos (A e B) em um "
+        "intervalo de códigos.\n"
+        "4. Critério de parada imediata: se os relatórios já contêm os dados factuais "
+        "necessários para responder à pergunta, escolha imediatamente `proximo=\"finalizar\"` "
+        "sem repetir delegações já concluídas.\n\n"
         "A cada passo escolha `proximo` (um especialista ou 'finalizar') e escreva em "
-        "`instrucao` uma tarefa concreta para ele (cite os imovel_id, filtros e parâmetros "
-        "da pergunta). Delegue uma tarefa por vez; use os relatórios anteriores para "
-        "decidir o próximo passo. Escolha 'finalizar' apenas quando os relatórios já "
-        "contêm todos os dados necessários para responder à pergunta. Nunca finalize "
+        "`instrucao` uma tarefa concreta para ele. Delegue uma tarefa por vez; nunca finalize "
         "sem ao menos um relatório. Responda apenas no formato JSON solicitado."
     )
 

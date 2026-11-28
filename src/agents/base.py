@@ -27,6 +27,8 @@ T = TypeVar("T")
 
 _LIMIT_MARKER = "Model call limits exceeded"
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+_CLOSE_THINK_RE = re.compile(r"</think>", re.IGNORECASE)
+_OPEN_THINK_RE = re.compile(r"<think>", re.IGNORECASE)
 
 
 def message_text(message: BaseMessage) -> str:
@@ -34,7 +36,14 @@ def message_text(message: BaseMessage) -> str:
     content = message.content
     if isinstance(content, list):
         content = "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in content)
-    return _THINK_RE.sub("", str(content)).strip()
+    text = _THINK_RE.sub("", str(content))
+    close_matches = list(_CLOSE_THINK_RE.finditer(text))
+    if close_matches:
+        text = text[close_matches[-1].end() :]
+    open_match = _OPEN_THINK_RE.search(text)
+    if open_match is not None:
+        text = text[: open_match.start()]
+    return text.strip()
 
 
 def final_ai_text(messages: list[BaseMessage]) -> str:

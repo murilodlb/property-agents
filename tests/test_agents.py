@@ -287,6 +287,11 @@ def test_message_helpers() -> None:
     from src.agents.base import final_ai_text, message_text, tool_evidence
 
     assert message_text(AIMessage(content="<think>hmm</think> Resposta")) == "Resposta"
+    assert (
+        message_text(AIMessage(content="Okay, let's think...\n</think>\n\nResposta final"))
+        == "Resposta final"
+    )
+    assert message_text(AIMessage(content="<think>truncated thought...")) == ""
     assert message_text(AIMessage(content=[{"type": "text", "text": "a"}, "b"])) == "ab"
     msgs = [
         _tool_call("detalhes_imovel", {"imovel_id": "r001"}, 1),
@@ -325,3 +330,77 @@ def test_tracker_and_resource_monitor() -> None:
     assert snap.ram_mb_pico is not None and snap.ram_mb_pico > 10
     assert snap.cpu_pct_medio is not None and 0 <= snap.cpu_pct_medio <= 100
     assert snap.cpu_pct_pico is not None and snap.cpu_pct_pico >= snap.cpu_pct_medio
+
+
+def test_config_disables_thinking_in_ollama_payload() -> None:
+    from langchain_core.messages import HumanMessage
+    from pydantic import BaseModel
+
+    class _Out(BaseModel):
+        ok: bool
+
+    cfg = AgentConfig(model="qwen3:8b", reasoning=False)
+    assert cfg.num_predict == 3072
+    llm = cfg.build_llm()
+
+    plain_params = llm._chat_params([HumanMessage(content="oi")])
+    assert plain_params["think"] is False
+    assert plain_params["options"]["num_predict"] == 3072
+
+    bound = llm.bind_tools(
+        [
+            {
+                "type": "function",
+                "function": {
+                    "name": "foo",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            }
+        ]
+    )
+    bound_kwargs = getattr(bound, "kwargs", {})
+    bound_params = llm._chat_params([HumanMessage(content="oi")], **bound_kwargs)
+    assert bound_params["think"] is False
+
+    struct = llm.with_structured_output(_Out, method="json_schema")
+    struct_first = getattr(struct, "first", None)
+    struct_kwargs = getattr(struct_first, "kwargs", None) or {}
+    struct_params = llm._chat_params([HumanMessage(content="oi")], **struct_kwargs)
+    assert struct_params["think"] is False
+
+
+def test_specialist_prompt_only_mentions_own_tools() -> None:
+    import mcp_server.server as srv
+    from src.agents.prompts import ESPECIALISTAS, especialista_system
+    from src.questions import PROP_ID_RE
+
+    esquema = srv.catalog_schema()
+    all_tools = {
+        "buscar_imoveis",
+        "detalhes_imovel",
+        "comparar_imoveis",
+        "avaliar_investimento",
+        "simular_compra_financiamento",
+        "estatisticas_mercado",
+    }
+
+    for nome, info in ESPECIALISTAS.items():
+        own_tools = {str(t) for t in info["ferramentas"]}
+        other_tools = all_tools - own_tools
+        prompt = especialista_system(nome, esquema)
+        for tool in own_tools:
+            assert tool in prompt, f"{nome} missing own tool {tool}"
+        for tool in other_tools:
+            assert tool not in prompt, f"{nome} leaked foreign tool {tool}"
+        assert PROP_ID_RE.findall(prompt) == [], f"{nome} leaked concrete rXXX ID"
+
+
+def test_supervisor_prompt_contains_id_routing_and_no_fabrication_rules() -> None:
+    from src.agents.prompts import supervisor_system
+
+    prompt = supervisor_system()
+    assert "NUNCA delegue consultas por imovel_id ao `pesquisador_mercado`" in prompt
+    assert "analista_imoveis" in prompt
+    assert "analista_financeiro" in prompt
+    assert "NUNCA invente filtros ausentes" in prompt
+    assert "12345" in prompt and "67890" in prompt

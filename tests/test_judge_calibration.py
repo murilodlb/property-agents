@@ -21,13 +21,16 @@ if _REPO_ROOT not in sys.path:
 
 from src.catalog import normalize_text  # noqa: E402
 from src.judge import (  # noqa: E402
+    DEFAULT_MODELS,
     READ_ONLY_MCP_TOOLS,
     JudgeConfig,
     LLMStepResponse,
     LLMToolRequest,
     MCPJudge,
+    OllamaJudgeBackend,
     _build_gemini_contents,
     _load_dotenv,
+    _parse_verdict_json,
 )
 from src.questions import PERGUNTAS, _simulate_sac_values, df  # noqa: E402
 from src.schema import ExecutionRecord  # noqa: E402
@@ -450,6 +453,7 @@ def test_load_dotenv_and_judge_config_from_env(
         encoding="utf-8",
     )
     for var in ("GEMINI_API_KEY", "JUDGE_MODEL", "JUDGE_MIN_DELAY_SECONDS"):
+        monkeypatch.setenv(var, "")
         monkeypatch.delenv(var, raising=False)
 
     _load_dotenv(env_file)
@@ -501,6 +505,157 @@ def test_gemini_contents_groups_parallel_tool_responses() -> None:
     assert [c.role for c in contents] == ["user", "model", "user"]
     assert len(contents[2].parts) == 2
     assert all(p.function_response is not None for p in contents[2].parts)
+
+
+def test_default_models_and_judge_config_ollama_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert DEFAULT_MODELS["ollama"] == "gemma4:31b"
+    assert DEFAULT_MODELS["gemini"] == "gemini-2.5-flash"
+
+    monkeypatch.setattr("src.judge._load_dotenv", lambda *args, **kwargs: None)
+    monkeypatch.setenv("JUDGE_MODEL", "")
+    monkeypatch.delenv("JUDGE_MODEL", raising=False)
+    monkeypatch.setenv("JUDGE_NUM_CTX", "24576")
+    monkeypatch.setenv("JUDGE_TIMEOUT_SECONDS", "450")
+    cfg = JudgeConfig.from_env(provider="ollama")
+    assert cfg.model == "gemma4:31b"
+    assert cfg.ollama_num_ctx == 24576
+    assert cfg.ollama_timeout_seconds == 450.0
+
+
+def test_ollama_judge_backend_payload_and_tool_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, Any] = {}
+
+    class _FakeResponse:
+        status_code = 200
+        text = "{}"
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {
+                "message": {
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "function": {
+                                "name": "estatisticas_mercado",
+                                "arguments": {"cidade": "Natal", "tipo_imovel": "casa"},
+                            }
+                        }
+                    ],
+                }
+            }
+
+    def _fake_post(url: str, json: dict[str, Any], timeout: float) -> _FakeResponse:
+        captured["url"] = url
+        captured["json"] = json
+        captured["timeout"] = timeout
+        return _FakeResponse()
+
+    monkeypatch.setattr("src.judge.requests.post", _fake_post)
+    cfg = JudgeConfig(provider="ollama", model="gemma4:31b")
+    backend = OllamaJudgeBackend(cfg)
+
+    resp = asyncio.run(
+        backend.generate_step(
+            system_prompt="Audite.",
+            messages=[
+                {"role": "user", "content": "Verifique."},
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "name": "detalhes_imovel",
+                            "arguments": {"imovel_id": "r9999"},
+                            "call_id": "ollama_0",
+                        }
+                    ],
+                },
+                {
+                    "role": "tool",
+                    "name": "detalhes_imovel",
+                    "call_id": "ollama_0",
+                    "content": {"erro": "não encontrado"},
+                },
+            ],
+            tools=[
+                {
+                    "name": "estatisticas_mercado",
+                    "description": "Stats",
+                    "input_schema": {"type": "object", "properties": {}},
+                }
+            ],
+        )
+    )
+
+    assert captured["url"].endswith("/api/chat")
+    assert captured["timeout"] == 300.0
+    assert captured["json"]["options"] == {"temperature": 0.0, "seed": 42, "num_ctx": 16384}
+    tool_msg = captured["json"]["messages"][-1]
+    assert tool_msg["role"] == "tool"
+    assert tool_msg["tool_name"] == "detalhes_imovel"
+    assert len(resp.tool_calls) == 1
+    assert resp.tool_calls[0].name == "estatisticas_mercado"
+
+
+def test_ollama_judge_strips_think_tags_before_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _FakeResponse:
+        status_code = 200
+        text = "{}"
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {
+                "message": {
+                    "content": (
+                        '<think>Raciocínio com {"correta": false, '
+                        '"veredito_detalhado": "alucinacao"}</think>\n'
+                        '{"correta": true, "veredito_detalhado": "correta", '
+                        '"justificativa": "Confirmado."}'
+                    ),
+                    "tool_calls": [],
+                }
+            }
+
+    monkeypatch.setattr("src.judge.requests.post", lambda *args, **kwargs: _FakeResponse())
+    cfg = JudgeConfig(provider="ollama", model="gemma4:31b")
+    backend = OllamaJudgeBackend(cfg)
+
+    resp = asyncio.run(backend.generate_step("Audite.", [{"role": "user", "content": "Ok"}], []))
+    assert "<think>" not in resp.content
+    verdict = _parse_verdict_json(resp.content, [], cfg)
+    assert verdict.correta is True
+    assert verdict.veredito_detalhado == "correta"
+
+
+def test_ollama_judge_400_no_tools_raises_clear_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Fake400Response:
+        status_code = 400
+        text = '{"error":"registry.ollama.ai/library/gemma3:27b does not support tools"}'
+
+        def raise_for_status(self) -> None:
+            raise AssertionError("Should not reach raise_for_status")
+
+        def json(self) -> dict[str, Any]:
+            return {}
+
+    monkeypatch.setattr("src.judge.requests.post", lambda *args, **kwargs: _Fake400Response())
+    backend = OllamaJudgeBackend(JudgeConfig(provider="ollama", model="gemma3:27b"))
+
+    with pytest.raises(RuntimeError, match="gemma4:31b"):
+        asyncio.run(backend.generate_step("Audite.", [{"role": "user", "content": "Ok"}], []))
 
 
 @pytest.mark.live_judge

@@ -220,8 +220,12 @@ def buscar_imoveis(
     - ``preco_maximo``: preço máximo em reais (BRL).
     - ``tipo_imovel``: ``"casa"``, ``"apartamento"`` ou ``"terreno"``.
     - ``cidade``: nome ou trecho da cidade (sem acentos/maiúsculas, ex.: "Mossoro").
+      Opcional: DEIXE OMITIDO/None para buscar em todo o Rio Grande do Norte — não passe
+      'Rio Grande do Norte' nem assuma 'Natal' quando o usuário não citar uma cidade
+      específica.
     - ``bairro``: nome ou trecho do bairro (sem acentos/maiúsculas).
     - ``fonte``: origem/imobiliária do anúncio (ex.: "caixa", "pereseperes").
+      Opcional: omita se o usuário não especificou a origem.
     - ``segmento_mercado``: ``"caixa"`` ou ``"imobiliaria"``.
     - ``quartos_minimo``: quantidade mínima de quartos.
     - ``aceita_financiamento``: ``True`` para imóveis financiáveis, ``False`` para não.
@@ -229,7 +233,7 @@ def buscar_imoveis(
       ``"menor_preco_m2"`` ou ``"menor_p_vp"``.
 
     Retorna ``total_encontrados`` e os 5 primeiros imóveis em ``imoveis``.
-    Cite sempre o ``imovel_id`` (ex.: r001) de todo imóvel mencionado ao usuário.
+    Cite sempre o ``imovel_id`` (formato rXXX) de todo imóvel mencionado ao usuário.
     """
     mask = _filter_mask(
         preco_maximo=preco_maximo,
@@ -332,14 +336,20 @@ def simular_compra_financiamento(
     """Simula compra financiada (SAC ou PRICE) ou à vista e custos cartoriais de um imóvel.
 
     Parâmetros:
-    - ``imovel_id``: código do imóvel (ex.: ``"r047"``).
-    - ``entrada_pct``: percentual de entrada entre 0 (inclusive) e 100 (exclusive).
-    - ``prazo_meses``: prazo do financiamento entre 1 e 420 meses.
-    - ``taxa_juros_anual_pct``: taxa de juros nominal anual entre 0 e 35%.
-    - ``sistema``: sistema de amortização ``"SAC"`` ou ``"PRICE"``.
+    - ``imovel_id``: código do imóvel (formato ``"rXXX"``) — único parâmetro obrigatório.
+    - ``entrada_pct``: percentual de entrada entre 0 (inclusive) e 100 (exclusive)
+      (opcional, padrão ``20.0``).
+    - ``prazo_meses``: prazo do financiamento entre 1 e 420 meses (opcional, padrão ``360``).
+    - ``taxa_juros_anual_pct``: taxa de juros nominal anual entre 0 e 35%
+      (opcional, padrão ``10.5``).
+    - ``sistema``: sistema de amortização ``"SAC"`` ou ``"PRICE"`` (opcional, padrão ``"SAC"``).
 
-    Verifica automaticamente se o imóvel aceita financiamento (``aceita_financiamento``) e
-    inclui estimativa de ITBI/registro (4,5%) e comissão de leiloeiro (5% quando aplicável).
+    Apenas ``imovel_id`` é obrigatório; todos os demais parâmetros são opcionais (padrões:
+    entrada_pct=20.0, prazo_meses=360, taxa_juros_anual_pct=10.5, sistema='SAC'). Se o
+    usuário não informar a taxa de juros ou o sistema, omita esses parâmetros para usar o
+    padrão. Pode ser chamada diretamente com o ``imovel_id`` (a ferramenta já valida
+    existência e elegibilidade a financiamento), incluindo estimativa de ITBI/registro
+    (4,5%) e comissão de leiloeiro (5% quando aplicável).
     """
     if not (0.0 <= entrada_pct < 100.0):
         return {"erro": "entrada_pct deve estar entre 0 (inclusive) e 100 (exclusive)."}
@@ -477,10 +487,12 @@ def estatisticas_mercado(
 ) -> dict[str, Any]:
     """Calcula estatísticas agregadas de mercado sobre TODO o estoque filtrado.
 
-    Ao contrário de ``buscar_imoveis`` (limitado aos 5 primeiros resultados), esta ferramenta
-    analisa todos os imóveis que atendem aos filtros informados e retorna contagens por
-    tipo e segmento, estatísticas de preço, preço por m² (incluindo mediana), área em m²,
-    descontos da Caixa e distribuição de elegibilidade a financiamento.
+    Todos os parâmetros de filtro são opcionais; omitir ``cidade`` agrega as estatísticas
+    sobre todo o catálogo do Rio Grande do Norte. Ao contrário de ``buscar_imoveis``
+    (limitado aos 5 primeiros resultados), esta ferramenta analisa todos os imóveis que
+    atendem aos filtros informados e retorna contagens por tipo e segmento, estatísticas de
+    preço, preço por m² (incluindo mediana), área em m², descontos da Caixa e distribuição
+    de elegibilidade a financiamento.
     """
     filtros_aplicados = limpar_nulos(
         {
@@ -575,7 +587,7 @@ def catalog_schema() -> str:
         "- `simular_compra_financiamento`: simula SAC/PRICE ou compra à vista com custos.\n"
         "- `estatisticas_mercado`: agrega min/mediana/média/máx sobre todo o estoque filtrado.\n\n"
         "## Campos Disponíveis (100% em português nas respostas)\n"
-        "- `imovel_id` (str): Código identificador único no catálogo (ex.: 'r001').\n"
+        "- `imovel_id` (str): Código identificador único no catálogo (formato 'rXXX').\n"
         "- `fonte` (str) e `segmento_mercado` ('caixa' | 'imobiliaria').\n"
         "- `codigo_externo`, `titulo`, `tipo_imovel` ('casa' | 'apartamento' | 'terreno').\n"
         "- `cidade` e `bairro`: Localização no Rio Grande do Norte.\n"

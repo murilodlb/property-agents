@@ -13,15 +13,15 @@
 # =============================================================================
 # Property Agents (RN) — Headless SLURM HPC Benchmark Runner
 # =============================================================================
-# Usage:
+# Usage (defaults to local Ollama judge gemma4:31b on HPC GPU):
 #   mkdir -p logs
 #   sbatch headless.sh
 #
 # Or override parameters at submission time without editing this file:
-#   sbatch --export=ALL,GEMINI_API_KEY="AIza...",JUDGE_MIN_DELAY_SECONDS=4.0 headless.sh
+#   sbatch --export=ALL,JUDGE_PROVIDER=gemini,GEMINI_API_KEY="AIza...",JUDGE_MIN_DELAY_SECONDS=4.0 headless.sh
 #
 # Quick smoke test (1 system, 3 questions):
-#   sbatch --export=ALL,GEMINI_API_KEY="AIza...",SISTEMAS="langgraph_unico",PERGUNTAS_IDS="1 8 12" headless.sh
+#   sbatch --export=ALL,SISTEMAS="langgraph_unico",PERGUNTAS_IDS="1 8 12" headless.sh
 #
 # Copy results back to your local machine after completion:
 #   scp -r <user>@<hpc-host>:/path/to/property-agents/results ./hpc_results
@@ -35,19 +35,21 @@ set -euo pipefail
 
 # 1. Frontier Judge API Key & Rate-Limit Settings
 GEMINI_API_KEY="${GEMINI_API_KEY:-COLOQUE_SUA_CHAVE_GEMINI_AQUI}"
-JUDGE_PROVIDER="${JUDGE_PROVIDER:-gemini}"             # gemini | openai_compatible | ollama
-JUDGE_MODEL="${JUDGE_MODEL:-gemini-4-hydrogen}"
+JUDGE_PROVIDER="${JUDGE_PROVIDER:-ollama}"             # ollama | gemini | openai_compatible
+JUDGE_MODEL="${JUDGE_MODEL:-gemma4:31b}"               # non-Qwen with native tool calling (e.g. gemma4:31b, gemma4:26b)
 JUDGE_BASE_URL="${JUDGE_BASE_URL:-}"                   # e.g. https://api.groq.com/openai/v1
 JUDGE_API_KEY="${JUDGE_API_KEY:-}"                     # used when JUDGE_PROVIDER=openai_compatible
-JUDGE_MIN_DELAY_SECONDS="${JUDGE_MIN_DELAY_SECONDS:-60.0}"
+JUDGE_MIN_DELAY_SECONDS="${JUDGE_MIN_DELAY_SECONDS:-0.0}"
+JUDGE_NUM_CTX="${JUDGE_NUM_CTX:-16384}"
+JUDGE_TIMEOUT_SECONDS="${JUDGE_TIMEOUT_SECONDS:-300}"
 SKIP_JUDGE="${SKIP_JUDGE:-false}"                      # true = offline auto-check only
 
 # 2. Local Agent Model & Fair-Comparison Parameters (Ollama on HPC GPU)
-AGENT_MODEL="${AGENT_MODEL:-qwen3:4b}"
+AGENT_MODEL="${AGENT_MODEL:-qwen3:8b}"
 AGENT_TEMPERATURE="${AGENT_TEMPERATURE:-0.0}"
 AGENT_SEED="${AGENT_SEED:-42}"
 AGENT_NUM_CTX="${AGENT_NUM_CTX:-16384}"
-AGENT_NUM_PREDICT="${AGENT_NUM_PREDICT:-1024}"
+AGENT_NUM_PREDICT="${AGENT_NUM_PREDICT:-3072}"
 AGENT_REASONING="${AGENT_REASONING:-false}"
 AGENT_MAX_CHAMADAS_AGENTE="${AGENT_MAX_CHAMADAS_AGENTE:-8}"
 AGENT_MAX_REVISOES="${AGENT_MAX_REVISOES:-1}"
@@ -123,7 +125,7 @@ fi
 if [[ -n "$GEMINI_API_KEY" && "$GEMINI_API_KEY" != *COLOQUE_SUA_CHAVE* ]]; then
     export GEMINI_API_KEY
 fi
-export JUDGE_PROVIDER JUDGE_MODEL JUDGE_MIN_DELAY_SECONDS
+export JUDGE_PROVIDER JUDGE_MODEL JUDGE_MIN_DELAY_SECONDS JUDGE_NUM_CTX JUDGE_TIMEOUT_SECONDS
 [[ -n "$JUDGE_BASE_URL" ]] && export JUDGE_BASE_URL
 [[ -n "$JUDGE_API_KEY" ]] && export JUDGE_API_KEY
 
@@ -311,6 +313,45 @@ else
     elif [[ "$JUDGE_PROVIDER" == "openai_compatible" && -z "${JUDGE_API_KEY:-}" ]]; then
         echo "ERRO: JUDGE_API_KEY não configurada para JUDGE_PROVIDER=openai_compatible." >&2
         exit 1
+    elif [[ "$JUDGE_PROVIDER" == "ollama" ]]; then
+        echo "[ollama] Descarregando '$AGENT_MODEL' da VRAM para liberar memória ao juiz..."
+        "$VENV_PYTHON" -c "
+import os, requests
+url = os.environ['OLLAMA_URL']
+requests.post(
+    f'{url}/api/generate',
+    json={'model': os.environ['AGENT_MODEL'], 'keep_alive': 0},
+    timeout=30,
+)
+" || true
+        echo "[ollama] Garantindo modelo juiz '$JUDGE_MODEL'..."
+        "$OLLAMA_BIN" pull "$JUDGE_MODEL"
+        "$VENV_PYTHON" -c "
+import os, sys, requests
+url = os.environ['OLLAMA_URL']
+model = os.environ['JUDGE_MODEL']
+show = requests.post(f'{url}/api/show', json={'model': model}, timeout=30)
+show.raise_for_status()
+caps = [str(c).lower() for c in (show.json().get('capabilities') or [])]
+if 'tools' not in caps:
+    print(
+        f'ERRO: O modelo Ollama {model!r} não possui suporte nativo a tool calling '
+        f'(capabilities={caps}). Modelos como gemma3:27b não suportam tools no Ollama; '
+        f'use gemma4:31b ou gemma4:26b.',
+        file=sys.stderr,
+    )
+    sys.exit(1)
+requests.post(
+    f'{url}/api/generate',
+    json={'model': model, 'prompt': 'ok', 'stream': False, 'options': {'num_predict': 4}},
+    timeout=300,
+).raise_for_status()
+ps = requests.get(f'{url}/api/ps', timeout=10).json()
+for m in ps.get('models', []):
+    tot = m.get('size', 0) / (1024**2)
+    vram = m.get('size_vram', 0) / (1024**2)
+    print(f'[ollama] Juiz ativo: {m.get(\"name\")} | Total={tot:.0f} MB | VRAM={vram:.0f} MB | caps={caps}')
+"
     fi
 
     METRICS_ARGS+=(

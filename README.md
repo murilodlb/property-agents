@@ -190,7 +190,7 @@ uv run python -m src.run_agents --resume           # retoma pulando pares já gr
 uv run python -m src.run_agents --sistemas langgraph_unico --perguntas 1 2 3
 ```
 
-Saídas em `results/`: `executions.jsonl` (entrada do `src.metrics`), `trajetorias.jsonl` (vereditos do verificador, delegações do supervisor e chamadas por agente, para a análise de erros) e `ambiente.json` (hardware, modelo, quantização e versões das bibliotecas). Variáveis de configuração: `AGENT_MODEL`, `OLLAMA_URL`, `AGENT_TEMPERATURE`, `AGENT_SEED`, `AGENT_NUM_CTX`, `AGENT_NUM_PREDICT` (limite de tokens gerados por chamada, padrão 1024), `AGENT_REASONING` (modo *thinking*, desligado por padrão), `AGENT_RECURSION_LIMIT`, `AGENT_MAX_CHAMADAS_AGENTE`, `AGENT_TIMEOUT_SECONDS`, `AGENT_MAX_REVISOES` e `AGENT_MAX_DELEGACOES`.
+Saídas em `results/`: `executions.jsonl` (entrada do `src.metrics`), `trajetorias.jsonl` (vereditos do verificador, delegações do supervisor e chamadas por agente, para a análise de erros) e `ambiente.json` (hardware, modelo, quantização e versões das bibliotecas). Variáveis de configuração: `AGENT_MODEL`, `OLLAMA_URL`, `AGENT_TEMPERATURE`, `AGENT_SEED`, `AGENT_NUM_CTX`, `AGENT_NUM_PREDICT` (limite de tokens gerados por chamada, padrão 3072), `AGENT_REASONING` (modo *thinking*, desligado por padrão), `AGENT_RECURSION_LIMIT`, `AGENT_MAX_CHAMADAS_AGENTE`, `AGENT_TIMEOUT_SECONDS`, `AGENT_MAX_REVISOES` e `AGENT_MAX_DELEGACOES`.
 
 ---
 
@@ -229,9 +229,14 @@ export JUDGE_BASE_URL=https://api.groq.com/openai/v1
 export JUDGE_API_KEY="sua_chave_groq"
 uv run python -m src.metrics --provider openai_compatible --model llama-3.3-70b-versatile --delay 2.0 --resume
 
-# Ollama local (Gemma 3 ou Llama 3.1)
-uv run python -m src.metrics --provider ollama --model gemma3:12b --delay 0.0 --resume
+# Ollama local (Gemma 4 — NÃO usar Qwen; gemma3:27b oficial não suporta tool calling no Ollama)
+export JUDGE_NUM_CTX=16384
+uv run python -m src.metrics --provider ollama --model gemma4:31b --delay 0.0 --resume
 ```
+
+> **Nota sobre modelos Ollama:** os modelos oficiais `gemma3:27b` / `gemma3:12b` não oferecem suporte nativo a *tool calling* no Ollama; utilize `gemma4:31b` (ou `gemma4:26b`) para o Juiz MCP.
+
+> **Execução em cluster SLURM (HPC):** o script `headless.sh` já vem configurado com `JUDGE_PROVIDER=ollama` e `JUDGE_MODEL=gemma4:31b` por padrão (com opção de sobrescrever para Gemini via `--export=ALL,JUDGE_PROVIDER=gemini,GEMINI_API_KEY=...`).
 
 > **Política anti-viés:** modelos `qwen*` são bloqueados como juiz por padrão (`allow_qwen_judge=False`).
 

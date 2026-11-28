@@ -64,7 +64,7 @@ class SupervisorEspecialistas(AgentSystem):
     def _build(self) -> None:
         self.roteador = self.llm.with_structured_output(Decisao, method="json_schema")
         self.prompts_especialistas = {
-            nome: especialista_system(nome, self.system_prompt) for nome in ESPECIALISTAS
+            nome: especialista_system(nome, self.esquema) for nome in ESPECIALISTAS
         }
         self.especialistas = {
             nome: self.react_agent(
@@ -95,8 +95,9 @@ class SupervisorEspecialistas(AgentSystem):
         delegacoes = state.get("delegacoes", 0)
         if delegacoes >= self.config.max_delegacoes:
             return {"proximo": "finalizar", "instrucao": ""}
+        pergunta = state.get("pergunta", "")
         prompt = (
-            f"PERGUNTA DO CLIENTE:\n{state['pergunta']}\n\n"
+            f"PERGUNTA DO CLIENTE:\n{pergunta}\n\n"
             f"RELATÓRIOS DOS ESPECIALISTAS ({len(relatorios)}):\n{_relatorios_texto(relatorios)}"
             f"\n\nDelegações usadas: {delegacoes} de {self.config.max_delegacoes}."
         )
@@ -108,10 +109,10 @@ class SupervisorEspecialistas(AgentSystem):
             assert isinstance(decisao, Decisao)
         except Exception:
             # Malformed routing output: fall back to the generalist lookup specialist.
-            decisao = Decisao(proximo="analista_imoveis", instrucao=state["pergunta"])
+            decisao = Decisao(proximo="analista_imoveis", instrucao=pergunta)
         if decisao.proximo == "finalizar" and not relatorios:
-            decisao = Decisao(proximo="pesquisador_mercado", instrucao=state["pergunta"])
-        return {"proximo": decisao.proximo, "instrucao": decisao.instrucao or state["pergunta"]}
+            decisao = Decisao(proximo="pesquisador_mercado", instrucao=pergunta)
+        return {"proximo": decisao.proximo, "instrucao": decisao.instrucao or pergunta}
 
     def _make_especialista_node(self, nome: str):  # noqa: ANN202
         agente = self.especialistas[nome]
@@ -124,7 +125,7 @@ class SupervisorEspecialistas(AgentSystem):
                 else ""
             )
             tarefa = (
-                f"Pergunta original do cliente: {state['pergunta']}\n\n"
+                f"Pergunta original do cliente: {state.get('pergunta', '')}\n\n"
                 f"Tarefa delegada pelo supervisor: {state.get('instrucao')}{contexto}"
             )
             try:
@@ -152,7 +153,7 @@ class SupervisorEspecialistas(AgentSystem):
 
     async def _sintetizar(self, state: SupervisorState, config: RunnableConfig) -> dict[str, Any]:
         prompt = (
-            f"PERGUNTA DO CLIENTE:\n{state['pergunta']}\n\n"
+            f"PERGUNTA DO CLIENTE:\n{state.get('pergunta', '')}\n\n"
             f"RELATÓRIOS DOS ESPECIALISTAS:\n{_relatorios_texto(state.get('relatorios') or [])}"
         )
         msg = await self.llm.ainvoke(
