@@ -125,3 +125,107 @@ No other parameters were needed since the user didn't specify type, price, etc. 
 </think>
 
 O imóvel com o maior desconto percentual em Parnamirim é **r486** (Rua Havai), com **51,66%** de desconto. Este imóvel é de tipo ""casa"", localizado no bairro Nova Esperanca, com 2 quartos e preço anunciado de R$ 65.270,92."
+langgraph_unico,5,consulta_especifica,detalhes_imovel,qwen3:4b,"[""detalhes_imovel""]",True,1,2,5.581,6646,795,,0,1,0.98,2.4,1302.92,75.75,6142.5,True,,True,correta,"Consulta à ferramenta detalhes_imovel para o código r450 confirmou todos os dados informados pelo agente: cidade 'Natal', bairro 'Candelaria', fonte 'caixa' e modalidade_venda 'Venda Online'.","[{""ferramenta"": ""detalhes_imovel"", ""argumentos"": {""imovel_id"": ""r450""}, ""resumo_resultado"": ""{\""imovel_id\"": \""r450\"", \""fonte\"": \""caixa\"", \""segmento_mercado\"": \""caixa\"", \""codigo_externo\"": \""1444420012969\"", \""titulo\"": \""Rua Mirabeau Da Cunha Melo\"", \""tipo_imovel\"": \""apartamento\"", \""cidade\"": \""Natal\"", \""bairro\"": \""Candelaria\"", \""preco_brl\"": 605448...."", ""erro"": false}]",1,gemini,gemini-4-hydrogen,True,,,"Okay, let's see. The user asked for the city, neighborhood, source (fonte), and sales modality of imóvel r450.
+
+First, I called the detalhes_imovel function with imovel_id ""r450"". The response came back with all the details.
+
+Looking at the response:
+- cidade: ""Natal""
+- bairro: ""Candelaria""
+- fonte: ""caixa""
+- modalidade_venda: ""Venda Online""
+
+I need to present these answers clearly in Portuguese. The user wants the answers in PT-BR, so I'll structure the response with each piece of information.
+
+Check if all the required fields are there. The response has all the necessary data. The modalidade_venda is ""Venda Online"", which is the sales modality.
+
+Make sure not to add any extra information that's not in the tool response. The user didn't ask for other details like price or area, so just the four points.
+
+So the answer should be:
+O imóvel r450 está localizado em Natal, bairro Candelaria. A origem do anúncio é caixa e a modalidade de venda é Venda Online.
+
+Wait, the user said ""qual é a origem (fonte) do anúncio"" so ""fonte"" here is the source, which in the response is ""caixa"". Also, the modalidade_venda is ""Venda Online"".
+
+Double-check the fields in the tool response to be sure. Yes, cidade is Natal, bairro is Candelaria, fonte is ""caixa"", modalidade_venda is ""Venda Online"".
+
+No need to mention other data like price or area since the user didn't ask for it. Just the four points.
+
+So the response is straightforward.
+</think>
+
+O imóvel r450 está localizado em **Natal**, bairro **Candelaria**. A origem (fonte) do anúncio é **caixa** e a modalidade de venda é **Venda Online**."
+langgraph_unico,6,consulta_especifica,detalhes_imovel,qwen3:4b,"[""detalhes_imovel""]",True,1,2,5.09,6566,757,,0,1,0.86,1.58,1304.86,87.29,6142.5,True,,True,correta,"Verificado via detalhes_imovel que o apartamento r694 possui exatamente 38 m² de área, 1 quarto, 1 banheiro e 1 vaga de garagem, valores corretamente informados pelo agente com citação do imovel_id.","[{""ferramenta"": ""detalhes_imovel"", ""argumentos"": {""imovel_id"": ""r694""}, ""resumo_resultado"": ""{\""imovel_id\"": \""r694\"", \""fonte\"": \""imoveispontanegra.com.br\"", \""segmento_mercado\"": \""imobiliaria\"", \""codigo_externo\"": \""3423631\"", \""titulo\"": \""Apartamento 1 Quarto\"", \""tipo_imovel\"": \""apartamento\"", \""cidade\"": \""Natal\"", \""bairro\"": \""Ponta Negra\"", \""preco..."", ""erro"": false}]",1,gemini,gemini-4-hydrogen,True,,,"Okay, let me process the user's question and the tool response.
+
+The user asked for the area in m², number of rooms, bathrooms, and parking spaces of apartment r694.
+
+From the tool response (detalhes_imovel), I can extract the following:
+
+- area_m2: 38.0 m²
+- quartos: 1
+- banheiros: 1
+- vagas_garagem: 1
+
+I need to present these values clearly in Portuguese, citing the imovel_id as required. The response should be in PT-BR, objective, and mention the imovel_id.
+
+Check if all the requested attributes are present. The tool response shows all the necessary fields. The user didn't ask for anything else, so just list the numbers with the correct labels.
+
+Make sure to use the right terms in Portuguese: ""área em m²"", ""quantidade de quartos"", ""banheiros"", ""vagas de garagem"".
+
+Also, the imovel_id is r694, so I need to mention that at the start.
+
+Let me structure the answer:
+
+O imóvel r694 tem:
+- Área em m²: 38.0
+- Quantidade de quartos: 1
+- Banheiros: 1
+- Vagas de garagem: 1
+
+Wait, the user said ""vagas de garagem"", which is correct. The tool response shows ""vagas_garagem"": 1.
+
+Double-check the numbers. The tool response has all the values as numbers, so no issues there.
+
+No need to mention other fields like price or valuation since the user didn't ask for them.
+
+Make sure the answer is in PT-BR and clear. Avoid any markdown, just plain text.
+
+Yes, this should be the correct response.
+</think>
+
+O imóvel **r694** tem:  
+- Área em m²: **38.0**  
+- Quantidade de quartos: **1**  
+- Banheiros: **1**  
+- Vagas de garagem: **1**"
+langgraph_unico,7,consulta_especifica,detalhes_imovel,qwen3:4b,"[""detalhes_imovel""]",True,1,2,7.284,6830,1104,,0,1,0.85,1.75,1306.86,83.0,6142.5,True,,True,correta,"Verificado via detalhes_imovel(r001): o imóvel r001 possui preço de venda de R$ 86.098,58, valor de avaliação oficial de R$ 179.000,00, desconto de 51,91% e não aceita financiamento (aceita_financiamento=false, status_financiamento='nao_aceita'). Todos os dados informados pelo agente estão corretos.","[{""ferramenta"": ""detalhes_imovel"", ""argumentos"": {""imovel_id"": ""r001""}, ""resumo_resultado"": ""{\""imovel_id\"": \""r001\"", \""fonte\"": \""caixa\"", \""segmento_mercado\"": \""caixa\"", \""codigo_externo\"": \""8555530858846\"", \""titulo\"": \""Rua Jose Norte De Medeiros\"", \""tipo_imovel\"": \""casa\"", \""cidade\"": \""Acari\"", \""bairro\"": \""Centro\"", \""preco_brl\"": 86098.58, \""valor_a..."", ""erro"": false}]",1,gemini,gemini-4-hydrogen,True,,,"Okay, let's see. The user asked for the price of sale, official valuation, discount percentage, and whether imóvel r001 accepts financing.
+
+First, I called the detalhes_imovel function with imovel_id ""r001"". The response came back with all the necessary data.
+
+Looking at the response:
+- preco_brl is 86098.58 (price of sale)
+- valor_avaliacao_brl is 179000.0 (official valuation)
+- desconto_pct is 51.91 (discount percentage)
+- aceita_financiamento is false (does not accept financing)
+
+The user also asked if it accepts financing, which the status_financiamento says ""nao_aceita"", so that's consistent with aceita_financiamento being false.
+
+I need to present these values clearly in Portuguese, making sure to cite the imovel_id as r001. The response should be straightforward, listing each requested detail with the corresponding numbers.
+
+Check if there are any other fields needed, but the user only asked for those four points. The other data like area, rooms, etc., are extra and not required here.
+
+Make sure to use the correct terms in PT-BR. For example, ""preço de venda"" for price, ""valor de avaliação oficial"" for official valuation, ""percentual de desconto"" for discount percentage, and ""aceita financiamento"" for whether it accepts financing.
+
+Double-check the numbers to ensure they match the tool response. The discount percentage is 51.91%, which is a high discount, but the tool response shows that. The official valuation is 179,000.00, and the price is 86,098.58, so the discount is indeed around 51.91%.
+
+Also, confirm that the imovel_id is correctly cited as r001 in the response.
+
+No errors in the tool response, so no need to handle errors here. Just present the data as per the user's request.
+</think>
+
+O imóvel **r001** possui os seguintes dados:  
+- **Preço de venda**: R$ 86.098,58  
+- **Valor de avaliação oficial**: R$ 179.000,00  
+- **Percentual de desconto**: 51,91%  
+- **Aceita financiamento**: Não (status: *nao_aceita*)  
+
+Todos os valores foram confirmados no estoque do Rio Grande do Norte."
