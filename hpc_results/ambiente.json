@@ -1,0 +1,55 @@
+{
+  "sistema_operacional": "Linux-4.18.0-553.22.1.el8_10.x86_64-x86_64-with-glibc2.28",
+  "python": "3.12.12",
+  "cpu": "AMD EPYC 7713 64-Core Processor",
+  "cpu_nucleos_logicos": 256,
+  "cpu_nucleos_fisicos": 128,
+  "ram_total_gb": 503.43,
+  "gpu": [
+    "NVIDIA A100-SXM4-80GB"
+  ],
+  "bibliotecas": {
+    "langchain": "1.5.2",
+    "langchain-core": "1.8.5",
+    "langgraph": "1.2.24",
+    "langchain-ollama": "1.2.0",
+    "ollama": "0.6.3",
+    "fastmcp": "4.2.0",
+    "mcp": "2.3.0",
+    "pydantic": "2.14.3",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2"
+  },
+  "agente": {
+    "modelo": "qwen3:8b",
+    "temperatura": 0.0,
+    "seed": 42,
+    "num_ctx": 16384,
+    "num_predict": 3072,
+    "reasoning": false,
+    "recursion_limit": 80,
+    "max_revisoes": 1,
+    "max_delegacoes": 4
+  },
+  "ollama_versao": {
+    "version": "0.40.19"
+  },
+  "modelo_detalhes": {
+    "familia": "qwen3",
+    "parametros": "8.2B",
+    "quantizacao": "Q4_K_M",
+    "formato": "gguf",
+    "capacidades": [
+      "completion",
+      "tools",
+      "thinking"
+    ]
+  },
+  "ollama_modelos_carregados": [
+    {
+      "nome": "qwen3:8b",
+      "tamanho": 7536965058,
+      "tamanho_vram": 7536965058
+    }
+  ]
+}

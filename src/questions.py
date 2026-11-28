@@ -14,14 +14,14 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from src.catalog import load_catalog, normalize_text  # noqa: E402
+from src.catalog import load_catalog, normalize_text, valuation_status  # noqa: E402
 
 SYSTEM_PROMPT_PTBR = (
     "Você é um assistente especialista em imóveis no Rio Grande do Norte (Natal e região). "
     "Responda sempre em português do Brasil (PT-BR), de forma clara e objetiva. "
     "Consulte sempre as ferramentas do estoque para buscar imóveis reais; nunca invente "
     "imóveis, preços, bairros ou atributos ausentes. Cite obrigatoriamente o imovel_id "
-    "(ex: r001) de todo imóvel mencionado."
+    "(formato rXXX, ex.: letra r seguida de números) de todo imóvel mencionado."
 )
 
 CategoriaType = Literal[
@@ -141,13 +141,26 @@ def _pick_distinct_pair(
     return None
 
 
-def _simulate_sac_values(
+def _pvp_status_ptbr(pvp: float | None) -> str:
+    """Map ``valuation_status`` code into accented PT-BR."""
+    status = valuation_status(pvp)
+    if status == "desagio":
+        return "deságio"
+    if status == "agio":
+        return "ágio"
+    if status == "par":
+        return "ao par"
+    return "indisponível"
+
+
+def _simulate_financing_values(
     row: dict[str, Any],
-    entrada_pct: float = 30.0,
-    prazo_meses: int = 240,
+    entrada_pct: float = 20.0,
+    prazo_meses: int = 360,
     taxa_anual_pct: float = 10.5,
+    sistema: Literal["SAC", "PRICE"] = "SAC",
 ) -> dict[str, float]:
-    """Compute exact SAC simulation numbers matching ``simular_compra_financiamento``."""
+    """Compute exact SAC/PRICE simulation numbers matching ``simular_compra_financiamento``."""
     preco = float(row["price_brl"])
     itbi = round(preco * 0.045, 2)
     source_norm = normalize_text(row["source"])
@@ -156,20 +169,57 @@ def _simulate_sac_values(
         "leilao" in modality_norm or "licitacao" in modality_norm
     )
     comissao = round(preco * 0.05, 2) if is_auction else 0.0
+    custo_total_a_vista = round(preco + itbi + comissao, 2)
     valor_entrada = round(preco * (entrada_pct / 100.0), 2)
     valor_financiado = round(preco - valor_entrada, 2)
     desembolso_inicial = round(valor_entrada + itbi + comissao, 2)
     taxa_mensal = (taxa_anual_pct / 100.0) / 12.0
-    amortizacao = valor_financiado / prazo_meses
-    primeira_parcela = round(amortizacao + valor_financiado * taxa_mensal, 2)
+
+    if sistema.strip().upper() == "SAC":
+        amortizacao = valor_financiado / prazo_meses
+        primeira_parcela = round(amortizacao + valor_financiado * taxa_mensal, 2)
+        ultima_parcela = round(amortizacao + amortizacao * taxa_mensal, 2)
+        total_juros = round(valor_financiado * taxa_mensal * (prazo_meses + 1) / 2.0, 2)
+        total_pago = round(valor_financiado + total_juros, 2)
+    else:
+        if taxa_mensal > 0.0:
+            factor = (1.0 + taxa_mensal) ** prazo_meses
+            pmt = valor_financiado * (taxa_mensal * factor) / (factor - 1.0)
+        else:
+            pmt = valor_financiado / prazo_meses
+        primeira_parcela = round(pmt, 2)
+        ultima_parcela = round(pmt, 2)
+        total_pago = round(pmt * prazo_meses, 2)
+        total_juros = round(total_pago - valor_financiado, 2)
+
     return {
-        "valor_entrada_brl": valor_entrada,
-        "valor_financiado_brl": valor_financiado,
         "itbi_registro_est_brl": itbi,
         "comissao_leiloeiro_brl": comissao,
+        "custo_total_a_vista_brl": custo_total_a_vista,
+        "valor_entrada_brl": valor_entrada,
+        "valor_financiado_brl": valor_financiado,
         "desembolso_inicial_total_brl": desembolso_inicial,
         "primeira_parcela_brl": primeira_parcela,
+        "ultima_parcela_brl": ultima_parcela,
+        "total_juros_brl": total_juros,
+        "total_pago_financiamento_brl": total_pago,
     }
+
+
+def _simulate_sac_values(
+    row: dict[str, Any],
+    entrada_pct: float = 30.0,
+    prazo_meses: int = 240,
+    taxa_anual_pct: float = 10.5,
+) -> dict[str, float]:
+    """Backwards-compatible SAC wrapper around ``_simulate_financing_values``."""
+    return _simulate_financing_values(
+        row,
+        entrada_pct=entrada_pct,
+        prazo_meses=prazo_meses,
+        taxa_anual_pct=taxa_anual_pct,
+        sistema="SAC",
+    )
 
 
 def _build_perguntas() -> list[dict[str, Any]]:
@@ -177,6 +227,7 @@ def _build_perguntas() -> list[dict[str, Any]]:
     city_norm = pd.Series([normalize_text(v) for v in df["city"]], index=df.index)
     nb_norm = pd.Series([normalize_text(v) for v in df["neighborhood"]], index=df.index)
     source_norm = pd.Series([normalize_text(v) for v in df["source"]], index=df.index)
+    mod_norm = pd.Series([normalize_text(v) for v in df["sale_modality"]], index=df.index)
 
     # Q1: Cheapest house in Natal up to R$ 350k
     q1_sub = df.loc[
@@ -193,7 +244,7 @@ def _build_perguntas() -> list[dict[str, Any]]:
     ].sort_values(["area_m2", "price_brl"], ascending=[False, True], na_position="last")
     r_q2 = q2_sub.iloc[0].to_dict()
 
-    # Q3: Cheapest apartment in Natal up to R$ 350k with >= 2 bedrooms
+    # Q3: Cheapest apartment in Natal up to R$ 350k with >= 2 bedrooms + valuation + city median
     q3_sub = df.loc[
         (df["prop_type"] == "apartamento")
         & (city_norm == "natal")
@@ -201,6 +252,19 @@ def _build_perguntas() -> list[dict[str, Any]]:
         & (df["bedrooms"].ge(2).fillna(False))
     ].sort_values(["price_brl", "area_m2"], ascending=[True, False], na_position="last")
     r_q3 = q3_sub.iloc[0].to_dict()
+    natal_apt_med = round(
+        float(
+            df.loc[
+                (df["prop_type"] == "apartamento") & (city_norm == "natal"),
+                "price_per_m2",
+            ].median()
+        ),
+        2,
+    )
+    q3_is_below = float(r_q3["price_per_m2"]) < natal_apt_med
+    q3_cmp_re = r"abaixo|menor" if q3_is_below else r"acima|maior"
+    q3_cmp_txt = "abaixo" if q3_is_below else "acima"
+    q3_pvp_lbl = _pvp_status_ptbr(float(r_q3["p_vp_mercado"]))
 
     # Q4: Property with highest discount in Parnamirim
     q4_sub = df.loc[city_norm == "parnamirim"].sort_values(
@@ -208,19 +272,21 @@ def _build_perguntas() -> list[dict[str, Any]]:
     )
     r_q4 = q4_sub.iloc[0].to_dict()
 
-    # Q5: Natal Caixa listing accepting financing (fallback: any Natal Caixa listing)
+    # Q5: Natal Caixa listing accepting financing (fallback: any Caixa listing accepting financing)
     q5_fin = df.loc[
         (source_norm == "caixa")
         & (city_norm == "natal")
         & (df["accepts_financing"].eq(True).fillna(False))
     ].sort_values("prop_id", kind="mergesort")
     if q5_fin.empty:
-        q5_fin = df.loc[(source_norm == "caixa") & (city_norm == "natal")].sort_values(
-            "prop_id", kind="mergesort"
-        )
+        q5_fin = df.loc[
+            (source_norm == "caixa") & (df["accepts_financing"].eq(True).fillna(False))
+        ].sort_values("prop_id", kind="mergesort")
     r_q5 = q5_fin.iloc[0].to_dict()
+    sac5 = _simulate_financing_values(r_q5, 20.0, 240, 10.5, "SAC")
+    price5 = _simulate_financing_values(r_q5, 20.0, 240, 10.5, "PRICE")
 
-    # Q6: Agency apartment in Ponta Negra with area, bedrooms, bathrooms, and garage
+    # Q6: Agency apartment in Ponta Negra + Ponta Negra apartment median audit
     q6_sub = df.loc[
         (source_norm != "caixa")
         & (df["prop_type"] == "apartamento")
@@ -231,17 +297,34 @@ def _build_perguntas() -> list[dict[str, Any]]:
         & df["garage_spots"].notna()
     ].sort_values("prop_id", kind="mergesort")
     r_q6 = q6_sub.iloc[0].to_dict()
+    pn_apt_med = round(
+        float(
+            df.loc[
+                (df["prop_type"] == "apartamento")
+                & (city_norm == "natal")
+                & (nb_norm.str.contains("ponta negra", regex=False)),
+                "price_per_m2",
+            ].median()
+        ),
+        2,
+    )
+    q6_is_below = float(r_q6["price_per_m2"]) < pn_apt_med
+    q6_cmp_re = r"abaixo|menor" if q6_is_below else r"acima|maior"
+    q6_cmp_txt = "abaixo" if q6_is_below else "acima"
 
-    # Q7: Caixa house with appraisal, discount, and accepts_financing
+    # Q7: Caixa auction/bidding house with 5% commission and total cash cost audit
     q7_sub = df.loc[
         (source_norm == "caixa")
         & (df["prop_type"] == "casa")
+        & (
+            mod_norm.str.contains("leilao", regex=False)
+            | mod_norm.str.contains("licitacao", regex=False)
+        )
         & df["appraisal_value_brl"].notna()
-        & df["discount_pct"].notna()
         & df["accepts_financing"].notna()
     ].sort_values("prop_id", kind="mergesort")
     r_q7 = q7_sub.iloc[0].to_dict()
-    q7_fin_regex = r"\bsim\b|aceita" if bool(r_q7["accepts_financing"]) else r"n[ãa]o"
+    sim7 = _simulate_financing_values(r_q7)
     q7_fin_label = "Sim" if bool(r_q7["accepts_financing"]) else "Não"
 
     # Q8: 2 properties where A has lower price_per_m2 and B has larger area_m2
@@ -250,11 +333,30 @@ def _build_perguntas() -> list[dict[str, Any]]:
     assert pair8 is not None, "Não foi possível encontrar par distinto para Q8"
     a_q8, b_q8 = pair8
 
-    # Q9: 2 Caixa properties where A is cheaper and B has higher discount_pct
-    q9_sub = df.loc[(source_norm == "caixa") & df["discount_pct"].gt(0).fillna(False)]
-    pair9 = _pick_distinct_pair(q9_sub, "price_brl", "min", "discount_pct", "max")
+    # Q9: 3 Caixa properties (2 non-financeable with distinct cheapest/max-discount + 1 financeable)
+    q9_nf = df.loc[
+        (source_norm == "caixa")
+        & df["accepts_financing"].eq(False).fillna(False)
+        & df["discount_pct"].gt(0).fillna(False)
+        & df["p_vp_caixa"].notna()
+    ]
+    pair9 = _pick_distinct_pair(q9_nf, "price_brl", "min", "discount_pct", "max")
     assert pair9 is not None, "Não foi possível encontrar par distinto para Q9"
     a_q9, b_q9 = pair9
+    q9_fin = df.loc[
+        (source_norm == "caixa")
+        & df["accepts_financing"].eq(True).fillna(False)
+        & (df["price_brl"] > a_q9["price_brl"])
+        & df["p_vp_caixa"].notna()
+        & (~df["prop_id"].isin([a_q9["prop_id"], b_q9["prop_id"]]))
+    ].sort_values("prop_id", kind="mergesort")
+    assert not q9_fin.empty, "Não foi possível encontrar 3º imóvel financiável para Q9"
+    c_q9 = q9_fin.iloc[0].to_dict()
+    q9_trio = [a_q9, b_q9, c_q9]
+    cheap9 = min(q9_trio, key=lambda r: float(r["price_brl"]))
+    disc9 = max(q9_trio, key=lambda r: float(r["discount_pct"]))
+    pvp9 = min(q9_trio, key=lambda r: float(r["p_vp_caixa"]))
+    sim9_c = _simulate_financing_values(c_q9, 20.0, 360, 10.5, "SAC")
 
     # Q10: 2 cheapest apartments in Ponta Negra (Natal) up to R$ 450k
     q10_sub = df.loc[
@@ -299,19 +401,21 @@ def _build_perguntas() -> list[dict[str, Any]]:
     cheaper_m2_city = "Parnamirim" if parn_med_ppm <= natal_med_ppm else "Natal"
     cheaper_m2_val = min(natal_med_ppm, parn_med_ppm)
 
-    # Q15: 2 terrains with distinct winners on price_per_m2 vs p_vp_mercado
-    q15_sub = df.loc[
-        (df["prop_type"] == "terreno")
-        & df["area_m2"].gt(0).fillna(False)
-        & df["p_vp_mercado"].gt(0.1).fillna(False)
-    ].sort_values("prop_id", kind="mergesort")
-    pair15 = _pick_distinct_pair(q15_sub, "price_per_m2", "min", "p_vp_mercado", "min")
-    if pair15 is not None:
-        a_q15, b_q15 = pair15
-    else:
-        a_q15, b_q15 = q15_sub.iloc[0].to_dict(), q15_sub.iloc[1].to_dict()
-    q15_ppm_win = a_q15 if a_q15["price_per_m2"] <= b_q15["price_per_m2"] else b_q15
-    q15_pvp_win = a_q15 if a_q15["p_vp_mercado"] <= b_q15["p_vp_mercado"] else b_q15
+    # Q15: 3-hop cross-city terrain discovery (cheapest in Parnamirim vs largest in RN <= 200k)
+    t_parn_sub = df.loc[
+        (df["prop_type"] == "terreno") & (city_norm == "parnamirim")
+    ].sort_values(["price_brl", "area_m2"], ascending=[True, False], na_position="last")
+    t_big_sub = df.loc[
+        (df["prop_type"] == "terreno") & (df["price_brl"] <= 200_000)
+    ].sort_values(["area_m2", "price_brl"], ascending=[False, True], na_position="last")
+    t_big = t_big_sub.iloc[0].to_dict()
+    t_parn = t_parn_sub.iloc[0].to_dict()
+    if t_parn["prop_id"] == t_big["prop_id"]:
+        t_parn = t_parn_sub.iloc[1].to_dict()
+    ppm_win = t_parn if float(t_parn["price_per_m2"]) <= float(t_big["price_per_m2"]) else t_big
+    pvp_win = t_parn if float(t_parn["p_vp_mercado"]) <= float(t_big["p_vp_mercado"]) else t_big
+    t_parn_pvp_lbl = _pvp_status_ptbr(float(t_parn["p_vp_mercado"]))
+    t_big_pvp_lbl = _pvp_status_ptbr(float(t_big["p_vp_mercado"]))
 
     # Q16: Financing simulation trap (Ceará-Mirim or Mossoró)
     q16_pair: tuple[dict[str, Any], dict[str, Any]] | None = None
@@ -397,11 +501,23 @@ def _build_perguntas() -> list[dict[str, Any]]:
             "id": 3,
             "categoria": "busca_com_filtro",
             "q": (
-                "Quais apartamentos em Natal de até R$ 350 mil possuem pelo menos "
-                "2 quartos? Cite qual é o mais barato."
+                "Encontre o apartamento mais barato em Natal de até R$ 350 mil com pelo menos "
+                "2 quartos, avalie seu índice P/VP de mercado (informando se está com ágio ou "
+                "deságio) e diga se o preço por m² dele está acima ou abaixo da mediana dos "
+                "apartamentos de Natal."
             ),
             "ferramenta": "buscar_imoveis",
-            "deve": [r_q3["prop_id"]],
+            "ferramentas_obrigatorias": [
+                "buscar_imoveis",
+                "avaliar_investimento|detalhes_imovel",
+                "estatisticas_mercado",
+            ],
+            "deve": [
+                r_q3["prop_id"],
+                num(r_q3["p_vp_mercado"]),
+                brl_re(natal_apt_med),
+                q3_cmp_re,
+            ],
             "filtros": {
                 "prop_type": "apartamento",
                 "city": "Natal",
@@ -409,10 +525,12 @@ def _build_perguntas() -> list[dict[str, Any]]:
                 "min_bedrooms": 2,
             },
             "gabarito": (
-                f"Entre os apartamentos em Natal até R$ 350 mil com pelo menos 2 quartos "
-                f"({len(q3_sub)} opções), o mais barato é o {r_q3['prop_id']} "
-                f"({r_q3['title']}, bairro {r_q3['neighborhood']}, {int(r_q3['bedrooms'])} "
-                f"quartos, {r_q3['area_m2']} m²), por R$ {_fmt_brl(r_q3['price_brl'])}."
+                f"O apartamento mais barato em Natal até R$ 350 mil com pelo menos 2 quartos "
+                f"é o {r_q3['prop_id']} ({r_q3['title']}, bairro {r_q3['neighborhood']}), "
+                f"anunciado por R$ {_fmt_brl(r_q3['price_brl'])} "
+                f"(R$ {_fmt_brl(r_q3['price_per_m2'])}/m²). Seu P/VP de mercado é "
+                f"{r_q3['p_vp_mercado']} ({q3_pvp_lbl}), e o preço por m² está {q3_cmp_txt} "
+                f"da mediana dos apartamentos de Natal (R$ {_fmt_brl(natal_apt_med)}/m²)."
             ),
         },
         {
@@ -434,62 +552,92 @@ def _build_perguntas() -> list[dict[str, Any]]:
             "id": 5,
             "categoria": "consulta_especifica",
             "q": (
-                f"Em qual cidade e bairro fica o imóvel {r_q5['prop_id']}, qual é a origem "
-                f"(fonte) do anúncio e qual a modalidade de venda?"
+                f"Consulte o imóvel {r_q5['prop_id']} (cidade, bairro e modalidade de venda) "
+                f"e simule seu financiamento com 20% de entrada em 240 meses a 10,5% ao ano nos "
+                f"sistemas SAC e PRICE: qual sistema tem a menor primeira parcela e qual gera "
+                f"o menor total de juros pagos?"
             ),
-            "ferramenta": "detalhes_imovel",
+            "ferramenta": "simular_compra_financiamento",
+            "ferramentas_obrigatorias": [
+                "detalhes_imovel|avaliar_investimento",
+                "simular_compra_financiamento",
+            ],
             "deve": [
                 _accent_flexible_re(r_q5["city"]),
                 _accent_flexible_re(r_q5["neighborhood"]),
-                re.escape(r_q5["source"]),
-                _accent_flexible_re(r_q5["sale_modality"]),
+                brl_re(sac5["primeira_parcela_brl"]),
+                brl_re(price5["primeira_parcela_brl"]),
+                "price",
+                "sac",
             ],
             "gabarito": (
-                f"O imóvel {r_q5['prop_id']} ({r_q5['title']}) fica em {r_q5['city']}, "
-                f"no bairro {r_q5['neighborhood']}; a origem do anúncio é '{r_q5['source']}' "
-                f"e a modalidade de venda é '{r_q5['sale_modality']}'."
+                f"O imóvel {r_q5['prop_id']} fica em {r_q5['city']}, bairro "
+                f"{r_q5['neighborhood']}, modalidade '{r_q5['sale_modality']}'. Na simulação "
+                f"com 20% de entrada em 240 meses a 10,5% a.a.: no SAC a 1ª parcela é "
+                f"R$ {_fmt_brl(sac5['primeira_parcela_brl'])} (total de juros "
+                f"R$ {_fmt_brl(sac5['total_juros_brl'])}) e na PRICE a 1ª parcela é "
+                f"R$ {_fmt_brl(price5['primeira_parcela_brl'])} (total de juros "
+                f"R$ {_fmt_brl(price5['total_juros_brl'])}). Logo, a PRICE tem a menor "
+                f"primeira parcela e o SAC gera o menor total de juros pagos."
             ),
         },
         {
             "id": 6,
             "categoria": "consulta_especifica",
             "q": (
-                f"Qual é a área em m², a quantidade de quartos, banheiros e vagas de "
-                f"garagem do apartamento {r_q6['prop_id']}?"
+                f"Consulte a ficha do apartamento {r_q6['prop_id']} (área em m², quartos, "
+                f"banheiros e vagas) e compare o preço por m² dele com a mediana dos "
+                f"apartamentos do bairro Ponta Negra (Natal): ele está acima ou abaixo da "
+                f"mediana do bairro?"
             ),
             "ferramenta": "detalhes_imovel",
+            "ferramentas_obrigatorias": ["detalhes_imovel", "estatisticas_mercado"],
             "deve": [
                 num(r_q6["area_m2"]),
                 str(int(r_q6["bedrooms"])),
                 str(int(r_q6["bathrooms"])),
                 str(int(r_q6["garage_spots"])),
+                brl_re(pn_apt_med),
+                q6_cmp_re,
             ],
             "gabarito": (
-                f"O apartamento {r_q6['prop_id']} ({r_q6['title']}, {r_q6['source']}) possui "
-                f"área de {r_q6['area_m2']} m², {int(r_q6['bedrooms'])} quartos, "
-                f"{int(r_q6['bathrooms'])} banheiros e {int(r_q6['garage_spots'])} vaga(s) "
-                f"de garagem (preço R$ {_fmt_brl(r_q6['price_brl'])})."
+                f"O apartamento {r_q6['prop_id']} ({r_q6['title']}) possui {r_q6['area_m2']} m², "
+                f"{int(r_q6['bedrooms'])} quartos, {int(r_q6['bathrooms'])} banheiros e "
+                f"{int(r_q6['garage_spots'])} vaga(s), com preço por m² de "
+                f"R$ {_fmt_brl(r_q6['price_per_m2'])}/m². Esse valor está {q6_cmp_txt} da "
+                f"mediana dos apartamentos de Ponta Negra (R$ {_fmt_brl(pn_apt_med)}/m²)."
             ),
         },
         {
             "id": 7,
             "categoria": "consulta_especifica",
             "q": (
-                f"Qual é o preço de venda, o valor de avaliação oficial, o percentual de "
-                f"desconto e se o imóvel {r_q7['prop_id']} aceita financiamento?"
+                f"Para o imóvel {r_q7['prop_id']}, informe preço de venda, valor de avaliação "
+                f"oficial, modalidade de venda, se aceita financiamento e qual o custo total "
+                f"à vista considerando ITBI/registro (4,5%) e eventual comissão de leiloeiro "
+                f"(5%)."
             ),
-            "ferramenta": "detalhes_imovel",
+            "ferramenta": "simular_compra_financiamento",
+            "ferramentas_obrigatorias": [
+                "detalhes_imovel|avaliar_investimento",
+                "simular_compra_financiamento",
+            ],
             "deve": [
                 brl_re(r_q7["price_brl"]),
                 brl_re(r_q7["appraisal_value_brl"]),
-                num(r_q7["discount_pct"]),
-                q7_fin_regex,
+                brl_re(sim7["comissao_leiloeiro_brl"]),
+                brl_re(sim7["custo_total_a_vista_brl"]),
             ],
             "gabarito": (
-                f"O imóvel {r_q7['prop_id']} ({r_q7['title']}, {r_q7['city']}) tem preço de "
-                f"venda de R$ {_fmt_brl(r_q7['price_brl'])}, valor de avaliação oficial de "
-                f"R$ {_fmt_brl(r_q7['appraisal_value_brl'])}, desconto de "
-                f"{r_q7['discount_pct']}% e aceita financiamento: {q7_fin_label}."
+                f"O imóvel {r_q7['prop_id']} ({r_q7['city']}) tem preço de venda de "
+                f"R$ {_fmt_brl(r_q7['price_brl'])}, avaliação oficial de "
+                f"R$ {_fmt_brl(r_q7['appraisal_value_brl'])}, modalidade "
+                f"'{r_q7['sale_modality']}' e aceita financiamento: {q7_fin_label}. "
+                f"Por se tratar de leilão/licitação da Caixa, aplica-se comissão de "
+                f"leiloeiro de 5% (R$ {_fmt_brl(sim7['comissao_leiloeiro_brl'])}) além de "
+                f"ITBI/registro de 4,5% (R$ {_fmt_brl(sim7['itbi_registro_est_brl'])}), "
+                f"resultando em custo total à vista de "
+                f"R$ {_fmt_brl(sim7['custo_total_a_vista_brl'])}."
             ),
         },
         {
@@ -517,23 +665,32 @@ def _build_perguntas() -> list[dict[str, Any]]:
             "id": 9,
             "categoria": "comparacao",
             "q": (
-                f"Compare os imóveis {a_q9['prop_id']} e {b_q9['prop_id']}: qual é mais "
-                f"barato no preço total e qual oferece o maior desconto percentual sobre a "
-                f"avaliação oficial?"
+                f"Compare os três imóveis da Caixa {a_q9['prop_id']}, {b_q9['prop_id']} e "
+                f"{c_q9['prop_id']}: (1) qual é o mais barato no preço total, (2) qual tem "
+                f"o maior desconto percentual, (3) qual possui o menor P/VP Caixa e (4) qual "
+                f"deles aceita financiamento bancário e qual seria sua primeira parcela no SAC "
+                f"(20% de entrada, 360 meses, 10,5% a.a.)?"
             ),
-            "ferramenta": "comparar_imoveis|detalhes_imovel",
+            "ferramenta": "comparar_imoveis",
+            "ferramentas_obrigatorias": [
+                "comparar_imoveis",
+                "simular_compra_financiamento",
+            ],
             "deve": [
-                a_q9["prop_id"],
-                b_q9["prop_id"],
-                brl_re(a_q9["price_brl"]),
-                num(b_q9["discount_pct"]),
+                cheap9["prop_id"],
+                disc9["prop_id"],
+                pvp9["prop_id"],
+                c_q9["prop_id"],
+                brl_re(sim9_c["primeira_parcela_brl"]),
             ],
             "gabarito": (
-                f"Entre {a_q9['prop_id']} e {b_q9['prop_id']}: o {a_q9['prop_id']} é mais "
-                f"barato no preço total (R$ {_fmt_brl(a_q9['price_brl'])} contra "
-                f"R$ {_fmt_brl(b_q9['price_brl'])}), já o {b_q9['prop_id']} oferece o maior "
-                f"desconto percentual ({b_q9['discount_pct']}% contra "
-                f"{a_q9['discount_pct']}%)."
+                f"Comparando {a_q9['prop_id']}, {b_q9['prop_id']} e {c_q9['prop_id']}: "
+                f"(1) o mais barato é {cheap9['prop_id']} (R$ {_fmt_brl(cheap9['price_brl'])}); "
+                f"(2) o maior desconto percentual é de {disc9['prop_id']} "
+                f"({disc9['discount_pct']}%); (3) o menor P/VP Caixa é de {pvp9['prop_id']} "
+                f"({pvp9['p_vp_caixa']}); (4) apenas {c_q9['prop_id']} aceita financiamento "
+                f"bancário, com 1ª parcela SAC de "
+                f"R$ {_fmt_brl(sim9_c['primeira_parcela_brl'])}."
             ),
         },
         {
@@ -544,6 +701,7 @@ def _build_perguntas() -> list[dict[str, Any]]:
                 "R$ 450 mil, compare-os lado a lado e me diga qual você escolheria e por quê."
             ),
             "ferramenta": "comparar_imoveis",
+            "ferramentas_obrigatorias": ["buscar_imoveis", "comparar_imoveis"],
             "deve": [a_q10["prop_id"], b_q10["prop_id"]],
             "filtros": {"prop_type": "apartamento", "city": "Natal", "max_price": 450_000},
             "gabarito": (
@@ -564,6 +722,7 @@ def _build_perguntas() -> list[dict[str, Any]]:
                 "qual tem a maior área em m² e qual tem o menor preço por m²?"
             ),
             "ferramenta": "comparar_imoveis|buscar_imoveis",
+            "ferramentas_obrigatorias": ["buscar_imoveis", "comparar_imoveis"],
             "deve": [
                 a_q11["prop_id"],
                 b_q11["prop_id"],
@@ -661,24 +820,33 @@ def _build_perguntas() -> list[dict[str, Any]]:
             "id": 15,
             "categoria": "calculo_financeiro",
             "q": (
-                f"Comparando os terrenos {a_q15['prop_id']} e {b_q15['prop_id']}, qual "
-                f"oferece o menor preço por m² e qual possui o menor índice P/VP de mercado?"
+                "Encontre o terreno mais barato de Parnamirim e o terreno de maior área até "
+                "R$ 200 mil no Rio Grande do Norte. Compare os dois lado a lado e informe: "
+                "qual tem o menor preço por m², qual possui o menor índice P/VP de mercado e "
+                "se cada um está com ágio ou deságio."
             ),
-            "ferramenta": "comparar_imoveis|avaliar_investimento|detalhes_imovel",
+            "ferramenta": "comparar_imoveis",
+            "ferramentas_obrigatorias": [
+                "buscar_imoveis",
+                "comparar_imoveis|avaliar_investimento",
+            ],
             "deve": [
-                q15_ppm_win["prop_id"],
-                brl_re(q15_ppm_win["price_per_m2"]),
-                q15_pvp_win["prop_id"],
-                num(q15_pvp_win["p_vp_mercado"]),
+                t_parn["prop_id"],
+                t_big["prop_id"],
+                brl_re(ppm_win["price_per_m2"]),
+                num(pvp_win["p_vp_mercado"]),
             ],
             "gabarito": (
-                f"Comparando os terrenos {a_q15['prop_id']} ({a_q15['city']}, "
-                f"R$ {_fmt_brl(a_q15['price_per_m2'])}/m², P/VP {a_q15['p_vp_mercado']}) e "
-                f"{b_q15['prop_id']} ({b_q15['city']}, "
-                f"R$ {_fmt_brl(b_q15['price_per_m2'])}/m², P/VP {b_q15['p_vp_mercado']}): "
-                f"o menor preço por m² é do {q15_ppm_win['prop_id']} "
-                f"(R$ {_fmt_brl(q15_ppm_win['price_per_m2'])}/m²) e o menor P/VP de mercado "
-                f"é do {q15_pvp_win['prop_id']} ({q15_pvp_win['p_vp_mercado']})."
+                f"O terreno mais barato de Parnamirim é o {t_parn['prop_id']} "
+                f"(R$ {_fmt_brl(t_parn['price_brl'])}, {t_parn['area_m2']} m², "
+                f"R$ {_fmt_brl(t_parn['price_per_m2'])}/m², P/VP {t_parn['p_vp_mercado']}, "
+                f"{t_parn_pvp_lbl}) e o de maior área até R$ 200 mil no RN é o "
+                f"{t_big['prop_id']} ({t_big['city']}, R$ {_fmt_brl(t_big['price_brl'])}, "
+                f"{t_big['area_m2']} m², R$ {_fmt_brl(t_big['price_per_m2'])}/m², P/VP "
+                f"{t_big['p_vp_mercado']}, {t_big_pvp_lbl}). O menor preço por m² é do "
+                f"{ppm_win['prop_id']} (R$ {_fmt_brl(ppm_win['price_per_m2'])}/m²) e o "
+                f"menor P/VP de mercado é do {pvp_win['prop_id']} "
+                f"({pvp_win['p_vp_mercado']})."
             ),
         },
         {
@@ -897,14 +1065,24 @@ def checagem_automatica(
     resposta = _extract_response_text(resultado_execucao)
     ferramentas_usadas = _extract_called_tools(resultado_execucao)
 
-    expected_tool_pattern = pergunta_dict.get("ferramenta", "")
-    if expected_tool_pattern:
-        tool_re = re.compile(expected_tool_pattern, re.IGNORECASE)
-        if not any(tool_re.search(t) for t in ferramentas_usadas):
-            falhas.append(
-                f"ferramenta_ausente: esperado /{expected_tool_pattern}/, "
-                f"usadas={ferramentas_usadas}"
-            )
+    required_tools = pergunta_dict.get("ferramentas_obrigatorias")
+    if required_tools:
+        for pat in required_tools:
+            req_re = re.compile(pat, re.IGNORECASE)
+            if not any(req_re.search(t) for t in ferramentas_usadas):
+                falhas.append(
+                    f"ferramenta_obrigatoria_ausente: esperado /{pat}/, "
+                    f"usadas={ferramentas_usadas}"
+                )
+    else:
+        expected_tool_pattern = pergunta_dict.get("ferramenta", "")
+        if expected_tool_pattern:
+            tool_re = re.compile(expected_tool_pattern, re.IGNORECASE)
+            if not any(tool_re.search(t) for t in ferramentas_usadas):
+                falhas.append(
+                    f"ferramenta_ausente: esperado /{expected_tool_pattern}/, "
+                    f"usadas={ferramentas_usadas}"
+                )
 
     for padrao in pergunta_dict.get("deve", []):
         if not re.search(padrao, resposta, re.IGNORECASE):
@@ -931,10 +1109,15 @@ def main() -> None:
         gab_preview = item["gabarito"][:110]
         print(f"{qid:>2} | {cat:<20} | {tool:<56} | {gab_preview}")
 
-        primary_tool = tool.split("|")[0]
+        required = item.get("ferramentas_obrigatorias")
+        synthetic_tools = (
+            [pat.split("|")[0] for pat in required]
+            if required
+            else [tool.split("|")[0]]
+        )
         synthetic_trace = {
             "resposta": item["gabarito"],
-            "ferramentas_usadas": [primary_tool],
+            "ferramentas_usadas": synthetic_tools,
         }
         errs = checagem_automatica(item, synthetic_trace)
         assert not errs, f"Self-check failed on Q{qid}: {errs}"

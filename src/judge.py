@@ -30,9 +30,9 @@ READ_ONLY_MCP_TOOLS: frozenset[str] = frozenset(
 )
 
 DEFAULT_MODELS: dict[str, str] = {
-    "gemini": "gemini-4-hydrogen",
+    "gemini": "gemini-2.5-flash",
     "openai_compatible": "llama-3.3-70b-versatile",
-    "ollama": "gemma3:12b",
+    "ollama": "gemma4:31b",
 }
 
 DEFAULT_DELAYS: dict[str, float] = {
@@ -40,6 +40,8 @@ DEFAULT_DELAYS: dict[str, float] = {
     "openai_compatible": 0.5,
     "ollama": 0.0,
 }
+
+_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", flags=re.DOTALL | re.IGNORECASE)
 
 JUDGE_SYSTEM_PROMPT_PTBR = (
     "Você é um auditor independente e rigoroso de um benchmark imobiliário no Rio Grande "
@@ -143,6 +145,8 @@ class JudgeConfig:
     api_key: str | None = None
     base_url: str | None = None
     ollama_url: str = "http://localhost:11434"
+    ollama_num_ctx: int = 16384
+    ollama_timeout_seconds: float = 300.0
     min_delay_seconds: float | None = None
     max_steps: int = 6
     max_retries: int = 4
@@ -207,12 +211,19 @@ class JudgeConfig:
         if not api_key and typed_prov == "openai_compatible":
             api_key = os.getenv("OPENAI_API_KEY")
 
+        raw_ctx = (os.getenv("JUDGE_NUM_CTX") or "").strip()
+        env_num_ctx = int(raw_ctx) if raw_ctx else 16384
+        raw_timeout = (os.getenv("JUDGE_TIMEOUT_SECONDS") or "").strip()
+        env_timeout = float(raw_timeout) if raw_timeout else 300.0
+
         return cls(
             provider=typed_prov,
             model=env_model,
             api_key=api_key,
             base_url=os.getenv("JUDGE_BASE_URL"),
             ollama_url=os.getenv("OLLAMA_URL") or "http://localhost:11434",
+            ollama_num_ctx=env_num_ctx,
+            ollama_timeout_seconds=env_timeout,
             min_delay_seconds=env_delay,
             allow_qwen_judge=allow_qwen_judge,
             server_script=server_script,
@@ -477,6 +488,8 @@ class OllamaJudgeBackend:
     def __init__(self, config: JudgeConfig) -> None:
         self._base_url = config.ollama_url.rstrip("/")
         self._model = config.model
+        self._num_ctx = config.ollama_num_ctx
+        self._timeout = config.ollama_timeout_seconds
 
     async def generate_step(
         self,
@@ -509,7 +522,8 @@ class OllamaJudgeBackend:
                 ollama_msgs.append(
                     {
                         "role": "tool",
-                        "content": json.dumps(msg["content"], ensure_ascii=False),
+                        "tool_name": msg["name"],
+                        "content": json.dumps(msg["content"], ensure_ascii=False, default=str),
                     }
                 )
 
@@ -528,13 +542,23 @@ class OllamaJudgeBackend:
             "model": self._model,
             "messages": ollama_msgs,
             "stream": False,
-            "options": {"temperature": 0.0},
+            "options": {"temperature": 0.0, "seed": 42, "num_ctx": self._num_ctx},
         }
         if ollama_tools:
             payload["tools"] = ollama_tools
 
         def _post() -> dict[str, Any]:
-            resp = requests.post(f"{self._base_url}/api/chat", json=payload, timeout=120)
+            resp = requests.post(
+                f"{self._base_url}/api/chat",
+                json=payload,
+                timeout=self._timeout,
+            )
+            if resp.status_code == 400 and "does not support tools" in resp.text.lower():
+                raise RuntimeError(
+                    f"O modelo Ollama '{self._model}' não suporta tool calling nativo. "
+                    "Use um modelo não-Qwen com suporte a ferramentas (ex.: 'gemma4:31b' ou "
+                    "'gemma4:26b')."
+                )
             resp.raise_for_status()
             return dict(resp.json())
 
@@ -557,7 +581,9 @@ class OllamaJudgeBackend:
                         call_id=f"ollama_{idx}",
                     )
                 )
-        return LLMStepResponse(content=str(message.get("content") or ""), tool_calls=tool_calls)
+        raw_content = str(message.get("content") or "")
+        cleaned_content = _THINK_BLOCK_RE.sub("", raw_content).strip()
+        return LLMStepResponse(content=cleaned_content, tool_calls=tool_calls)
 
 
 def _create_backend(config: JudgeConfig) -> JudgeLLMBackend:
@@ -580,7 +606,7 @@ def _is_retryable_error(exc: Exception) -> bool:
 
 def _extract_json_block(text: str) -> dict[str, Any]:
     """Parse JSON from a raw model response, tolerating markdown fences and surrounding text."""
-    cleaned = text.strip()
+    cleaned = _THINK_BLOCK_RE.sub("", text).strip()
     fence_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, flags=re.DOTALL)
     if fence_match:
         cleaned = fence_match.group(1)

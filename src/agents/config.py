@@ -33,7 +33,7 @@ class AgentConfig:
     seed: int = field(default_factory=lambda: int(os.getenv("AGENT_SEED", "42")))
     num_ctx: int = field(default_factory=lambda: int(os.getenv("AGENT_NUM_CTX", "16384")))
     # Cap on generated tokens per LLM call (prevents degenerate repetition loops on CPU).
-    num_predict: int = field(default_factory=lambda: int(os.getenv("AGENT_NUM_PREDICT", "1024")))
+    num_predict: int = field(default_factory=lambda: int(os.getenv("AGENT_NUM_PREDICT", "3072")))
     # "Thinking" mode of Qwen models; off by default to keep latency manageable on CPU.
     reasoning: bool = field(default_factory=lambda: _env_bool("AGENT_REASONING", False))
     # Last-resort cap on LangGraph super-steps. Must stay well above the model-call cap
@@ -65,5 +65,5 @@ class AgentConfig:
             seed=self.seed,
             num_ctx=self.num_ctx,
             num_predict=self.num_predict,
-            reasoning=self.reasoning,
+            reasoning=bool(self.reasoning),
         )
