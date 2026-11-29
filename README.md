@@ -2,6 +2,8 @@
 
 Projeto de avaliação comparativa de arquiteturas de agentes (**LangGraph**) atuando sobre um estoque imobiliário real do Rio Grande do Norte (RN) via **Model Context Protocol (MCP)**.
 
+### [Apresentação do Projeto](https://drive.google.com/file/d/1UBhbSjjXD0DpcTKD5xzGkrku1Bqf8yge/view?usp=vids_web)
+
 ## 1. Visão Geral e Estrutura do Repositório
 
 ```text
