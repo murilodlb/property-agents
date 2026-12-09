@@ -55,6 +55,13 @@ export function posicoesNos(nos) {
   return pos;
 }
 
+/** Nome da propriedade CSS com a cor fixa da arquitetura. */
+export function corArq(id) {
+  if (id.endsWith("verificador")) return "--arq-verificador";
+  if (id.endsWith("supervisor")) return "--arq-supervisor";
+  return "--arq-unico";
+}
+
 /** Chave de uma aresta não direcionada. */
 export function chaveAresta(a, b) {
   return a < b ? `${a}|${b}` : `${b}|${a}`;

@@ -1,7 +1,7 @@
 // Arena dos agentes: cartões por arquitetura, gráficos, matriz por categoria e o replay animado.
-import { nomeCategoria } from "./arena-calc.js";
+import { corArq, nomeCategoria } from "./arena-calc.js";
 import { h } from "./dom.js";
-import { corArq, criarReplay } from "./arena-replay.js";
+import { criarReplay } from "./arena-replay.js";
 
 const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });

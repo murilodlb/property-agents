@@ -16,7 +16,7 @@ for (const modo of ["tres", "uma"]) {
   test(`layoutPalco (${modo}): céu e chão alinhados, nós dentro da coluna e sem sobreposição`, () => {
     const layout = geo.layoutPalco(sistemas, modo);
     assert.equal(layout.altura, geo.ALTURA_PALCO);
-    assert.equal(layout.largura, modo === "tres" ? 1200 : geo.LARGURA_UMA);
+    assert.equal(layout.largura, modo === "tres" ? 3 * geo.LARGURA_COLUNA : geo.LARGURA_UMA);
     const usuarios = new Set();
     const mcps = new Set();
     for (const s of sistemas) {
@@ -42,7 +42,7 @@ for (const modo of ["tres", "uma"]) {
     assert.equal(mcps.size, 1, "o mesmo chão");
     if (modo === "tres") {
       const cxs = sistemas.map((s) => layout.constelacoes[s.id].cx);
-      assert.deepEqual(cxs, [200, 600, 1000]);
+      assert.deepEqual(cxs, [0.5, 1.5, 2.5].map((f) => f * geo.LARGURA_COLUNA));
     }
   });
 }
@@ -58,9 +58,9 @@ test("aplicarFoco: neutro não muda nada; destaque alarga a coluna sem mexer nas
   const [a, b, c] = sistemas.map((s) => s.id);
   const foco = geo.aplicarFoco(base, { [a]: 1, [b]: 1.9, [c]: 1 });
   const ks = [a, b, c].map((id) => foco.constelacoes[id]);
-  assert.ok(perto(ks[0].x0, 0) && perto(ks[2].x1, 1200), "as colunas cobrem o palco");
+  assert.ok(perto(ks[0].x0, 0) && perto(ks[2].x1, base.largura), "as colunas cobrem o palco");
   assert.ok(perto(ks[0].x1, ks[1].x0) && perto(ks[1].x1, ks[2].x0), "colunas encostadas");
-  assert.ok(ks[1].x1 - ks[1].x0 > 400 && ks[1].escala > 1 && ks[0].escala < 1);
+  assert.ok(ks[1].x1 - ks[1].x0 > geo.LARGURA_COLUNA && ks[1].escala > 1 && ks[0].escala < 1);
   for (const id of [a, b, c]) {
     const k = foco.constelacoes[id];
     for (const [no, n] of Object.entries(k.nos)) {
@@ -105,7 +105,8 @@ test("caixaDoBalao: nunca cobre um nó nem sai do palco, em todo emissor gravado
           assert.ok(caixa.x0 >= 4 && caixa.x1 <= layout.largura - 4, `${modo} ${s.id} ${de}: sai do palco na horizontal`);
           assert.ok(caixa.y0 >= geo.FAIXAS.cabeca && caixa.y1 <= layout.altura - 4, `${modo} ${s.id} ${de}: sai do palco na vertical`);
           for (const [no, n] of Object.entries(k.nos)) {
-            assert.ok(!sobrepoe(caixa, geo.pegadaDoNo(no, n)), `${modo} ${s.id}: balão de ${de} (${balao.lado}) cobre ${no}`);
+            const caixas = no === de ? geo.pegadaDoEmissor(no, n) : [geo.pegadaDoNo(no, n)];
+            for (const c of caixas) assert.ok(!sobrepoe(caixa, c), `${modo} ${s.id}: balão de ${de} (${balao.lado}) cobre ${no}`);
           }
         }
       }

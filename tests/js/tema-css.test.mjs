@@ -60,6 +60,25 @@ const PARES = [
   ["--pvp-media", "--fundo", GRAFICO],
   ["--pvp-acima", "--fundo", GRAFICO],
   ["--pvp-muito-acima", "--fundo", GRAFICO],
+  // Palco da Arena: rótulos, abas e balões.
+  ["--texto", "--palco-fundo", TEXTO],
+  ["--texto-suave", "--palco-fundo", TEXTO],
+  ["--texto", "--balao-fundo", TEXTO],
+  ["--texto-suave", "--balao-fundo", TEXTO],
+  ["--destaque-texto", "--balao-fundo", TEXTO],
+  ["--arq-unico", "--palco-fundo", TEXTO],
+  ["--arq-verificador", "--palco-fundo", TEXTO],
+  ["--arq-supervisor", "--palco-fundo", TEXTO],
+  ["--arq-unico", "--balao-fundo", TEXTO],
+  ["--arq-verificador", "--balao-fundo", TEXTO],
+  ["--arq-supervisor", "--balao-fundo", TEXTO],
+  ["--veredito-ok", "--balao-fundo", TEXTO],
+  ["--veredito-erro", "--balao-fundo", TEXTO],
+  ["--veredito-parcial", "--balao-fundo", TEXTO],
+  ["--destaque", "--palco-fundo", GRAFICO],
+  ["--veredito-ok", "--palco-fundo", GRAFICO],
+  ["--veredito-erro", "--palco-fundo", GRAFICO],
+  ["--texto", "--palco-fundo", GRAFICO],
 ];
 
 for (const [nomeTema, t] of Object.entries(temas)) {

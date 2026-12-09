@@ -3,23 +3,25 @@
 // (tests/js/arena-palco.test.mjs).
 
 /** Altura do viewBox do palco; a largura depende do modo (três colunas ou uma). */
-export const ALTURA_PALCO = 660;
+export const ALTURA_PALCO = 600;
 /** Largura de cada coluna no modo de três constelações. */
-export const LARGURA_COLUNA = 400;
+export const LARGURA_COLUNA = 440;
 /** Largura do viewBox no celular, com uma constelação por vez. */
 export const LARGURA_UMA = 420;
 /** Linhas fixas (y): cabeçalho, céu (usuário), agentes principais, especialistas, chão (MCP). */
-export const FAIXAS = { cabeca: 44, ceu: 112, principal: 262, especialistas: 418, chao: 592 };
+export const FAIXAS = { cabeca: 44, ceu: 100, principal: 226, especialistas: 370, chao: 534 };
 /** Tamanho estimado de um balão de fala, em unidades do viewBox. */
 export const BALAO = { largura: 168, altura: 66 };
 
 const RAIOS = { usuario: 20, mcp: 24, principal: 28, especialista: 22 };
 const PRINCIPAIS = new Set(["agente_unico", "gerador", "verificador", "supervisor"]);
 const ESPACO_PRINCIPAIS = 170;
-const ESPACO_ESPECIALISTAS = 130;
+const ESPACO_ESPECIALISTAS = 136;
 // Rótulo de até duas linhas abaixo do nó (usuário e MCP não têm: a faixa já diz quem são).
 const ALTURA_ROTULO = 34;
 const MEIA_LARGURA_ROTULO = 54;
+// Largura do texto mais longo de uma linha de rótulo ("Pesquisador") a 12 px.
+const LARGURA_TEXTO_ROTULO = 74;
 
 const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -36,7 +38,7 @@ export function temRotulo(no) {
 }
 
 /**
- * Layout base do palco. `modo` "tres": uma coluna de 400 por sistema, lado a lado; "uma": todas
+ * Layout base do palco. `modo` "tres": uma coluna de LARGURA_COLUNA por sistema, lado a lado; "uma": todas
  * as constelações no mesmo lugar (o celular mostra uma por vez). Usuário no céu e MCP no chão,
  * na mesma altura em todas as colunas. Devolve { largura, altura, modo, constelacoes: { id:
  * { x0, x1, cx, escala, nos: { no: { x, y, r, papel } } } } }.
@@ -136,6 +138,16 @@ export function pegadaDoNo(no, n) {
   return { x0: n.x - meia, y0: n.y - n.r, x1: n.x + meia, y1: n.y + baixo };
 }
 
+/**
+ * Caixas que o balão do próprio emissor não pode cobrir: o disco e o texto do rótulo (mais
+ * estreito que a folga de `pegadaDoNo`, que separa nós vizinhos).
+ */
+export function pegadaDoEmissor(no, n) {
+  const disco = { x0: n.x - n.r, y0: n.y - n.r, x1: n.x + n.r, y1: n.y + n.r };
+  if (!temRotulo(no)) return [disco];
+  return [disco, { x0: n.x - LARGURA_TEXTO_ROTULO / 2, y0: n.y + n.r + 5, x1: n.x + LARGURA_TEXTO_ROTULO / 2, y1: n.y + n.r + ALTURA_ROTULO }];
+}
+
 const areaComum = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0))
   * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
 
@@ -143,8 +155,8 @@ function candidatos(no, n) {
   const { largura: w, altura: h } = BALAO;
   const abaixoDe = n.y + (temRotulo(no) ? n.r + ALTURA_ROTULO : n.r) + 8;
   return [
-    { lado: "direita", x: n.x + n.r + 12, y: n.y, caixa: { x0: n.x + n.r + 12, y0: n.y - h / 2, x1: n.x + n.r + 12 + w, y1: n.y + h / 2 } },
-    { lado: "esquerda", x: n.x - n.r - 12, y: n.y, caixa: { x0: n.x - n.r - 12 - w, y0: n.y - h / 2, x1: n.x - n.r - 12, y1: n.y + h / 2 } },
+    { lado: "direita", x: n.x + n.r + 12, y: n.y - 6, caixa: { x0: n.x + n.r + 12, y0: n.y - 6 - h / 2, x1: n.x + n.r + 12 + w, y1: n.y - 6 + h / 2 } },
+    { lado: "esquerda", x: n.x - n.r - 12, y: n.y - 6, caixa: { x0: n.x - n.r - 12 - w, y0: n.y - 6 - h / 2, x1: n.x - n.r - 12, y1: n.y - 6 + h / 2 } },
     { lado: "abaixo", x: n.x, y: abaixoDe, caixa: { x0: n.x - w / 2, y0: abaixoDe, x1: n.x + w / 2, y1: abaixoDe + h } },
     { lado: "acima", x: n.x, y: n.y - n.r - 10, caixa: { x0: n.x - w / 2, y0: n.y - n.r - 10 - h, x1: n.x + w / 2, y1: n.y - n.r - 10 } },
   ];
@@ -162,7 +174,7 @@ export function caixaDoBalao(layout, k, no, destino) {
   const n = constelacao.nos[no];
   const curva = destino && constelacao.nos[destino] ? curvaDaAresta(n, constelacao.nos[destino]) : null;
   const amostras = curva ? Array.from({ length: 9 }, (_, i) => pontoNaCurva(curva, (i + 1) / 10)) : [];
-  const pegadas = Object.entries(constelacao.nos).map(([nome, m]) => pegadaDoNo(nome, m));
+  const pegadas = Object.entries(constelacao.nos).flatMap(([nome, m]) => (nome === no ? pegadaDoEmissor(nome, m) : [pegadaDoNo(nome, m)]));
   const palco = { x0: 4, y0: FAIXAS.cabeca, x1: layout.largura - 4, y1: layout.altura - 4 };
   let melhor = null;
   candidatos(no, n).forEach((cand, ordem) => {
