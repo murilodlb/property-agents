@@ -16,6 +16,7 @@ import fastmcp
 import requests
 from fastmcp.client.transports import PythonStdioTransport
 
+from src.agents.mcp_tools import ocultar_parametros_novos
 from src.schema import ExecutionRecord, JudgeToolCall, JudgeVerdict, VereditoDetalhado
 
 READ_ONLY_MCP_TOOLS: frozenset[str] = frozenset(
@@ -26,9 +27,6 @@ READ_ONLY_MCP_TOOLS: frozenset[str] = frozenset(
         "avaliar_investimento",
         "simular_compra_financiamento",
         "estatisticas_mercado",
-        "localizar_imovel",
-        "buscar_proximos",
-        "insolacao_imovel",
     }
 )
 
@@ -718,10 +716,11 @@ class MCPJudge:
             {
                 "name": t.name,
                 "description": t.description or "",
-                "input_schema": (
+                "input_schema": ocultar_parametros_novos(
+                    t.name,
                     getattr(t, "input_schema", None)
                     or getattr(t, "inputSchema", None)
-                    or {"type": "object", "properties": {}}
+                    or {"type": "object", "properties": {}},
                 ),
             }
             for t in raw_tools

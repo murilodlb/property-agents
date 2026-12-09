@@ -35,6 +35,22 @@ BENCHMARK_TOOL_NAMES: tuple[str, ...] = (
     "estatisticas_mercado",
 )
 
+# Parâmetros que o servidor aceita hoje, mas que não existiam na `main`. São removidos do
+# esquema de entrada visto pelo LLM para que nomes, descrições e esquemas das ferramentas do
+# benchmark sigam idênticos aos do experimento gravado (o servidor continua aceitando-os).
+BENCHMARK_HIDDEN_PARAMS: dict[str, frozenset[str]] = {
+    "buscar_imoveis": frozenset({"area_minima", "deslocamento"}),
+}
+
+
+def ocultar_parametros_novos(name: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """Cópia do esquema de entrada sem os parâmetros de ``BENCHMARK_HIDDEN_PARAMS``."""
+    ocultos = BENCHMARK_HIDDEN_PARAMS.get(name, frozenset())
+    if not ocultos or "properties" not in schema:
+        return schema
+    props = {k: v for k, v in schema["properties"].items() if k not in ocultos}
+    return {**schema, "properties": props}
+
 
 def _strip_nulls(schema: Any) -> Any:
     """Simplify ``anyOf: [{type: X}, {type: null}]`` into ``{type: X}`` for small models."""
@@ -104,6 +120,7 @@ class MCPToolkit:
         schema = getattr(mcp_tool, "input_schema", None) or {"type": "object", "properties": {}}
         schema = _strip_nulls(dict(schema))
         schema.pop("additionalProperties", None)
+        schema = ocultar_parametros_novos(name, schema)
         schema.setdefault("title", name)
         schema.setdefault("description", mcp_tool.description or name)
 

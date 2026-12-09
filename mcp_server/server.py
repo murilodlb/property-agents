@@ -266,10 +266,8 @@ def buscar_imoveis(
     - ``aceita_financiamento``: ``True`` para imóveis financiáveis, ``False`` para não.
     - ``ordenar_por``: ``"mais_barato"``, ``"maior_desconto"``, ``"maior_area"``,
       ``"menor_preco_m2"`` ou ``"menor_p_vp"``.
-    - ``area_minima``: área mínima em m².
-    - ``deslocamento``: quantos imóveis pular (paginação; 0 = primeira página, 5 = segunda).
 
-    Retorna ``total_encontrados`` e 5 imóveis em ``imoveis`` (a partir de ``deslocamento``).
+    Retorna ``total_encontrados`` e os 5 primeiros imóveis em ``imoveis``.
     Cite sempre o ``imovel_id`` (formato rXXX) de todo imóvel mencionado ao usuário.
     """
     if deslocamento < 0:
@@ -779,6 +777,10 @@ def catalog_schema_geo() -> str:
         "## Campos de localização\n"
         "- `latitude`, `longitude` e `precisao_geo` ('rua' | 'bairro' | 'cidade'): via "
         "`localizar_imovel`.\n\n"
+        "## Parâmetros opcionais extras de `buscar_imoveis`\n"
+        "- `area_minima`: área mínima em m².\n"
+        "- `deslocamento`: quantos imóveis pular (paginação; 0 = primeira página, 5 = segunda); "
+        "a resposta traz 5 imóveis a partir dele.\n\n"
         "## Limites\n"
         "O catálogo NÃO registra a **orientação solar do imóvel** (nascente/poente); "
         "`insolacao_imovel` calcula apenas a posição do Sol para o local.\n"

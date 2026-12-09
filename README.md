@@ -103,7 +103,7 @@ Recursos MCP:
 | `estoque://esquema` | Esquema dos campos, as 6 ferramentas do benchmark e a metodologia de valuation. É o texto que fundamenta o *system prompt* dos agentes e **não mudou** com o dashboard. |
 | `estoque://esquema-geo` | Documentação das 3 ferramentas geoespaciais e dos campos de localização (`latitude`, `longitude`, `precisao_geo`), com o limite declarado: o catálogo não registra a orientação solar do imóvel. |
 
-**Benchmark preservado:** os agentes LangGraph usam **apenas as 6 ferramentas originais** (lista de permissão `BENCHMARK_TOOL_NAMES` em `src/agents/mcp_tools.py`), e o recurso `estoque://esquema` que fundamenta seus prompts não foi alterado; a documentação das ferramentas geoespaciais fica em `estoque://esquema-geo`.
+**Benchmark preservado:** os agentes LangGraph (lista de permissão `BENCHMARK_TOOL_NAMES` em `src/agents/mcp_tools.py`) e o juiz (`READ_ONLY_MCP_TOOLS` em `src/judge.py`) enxergam **somente as 6 ferramentas originais, com os mesmos nomes, descrições e esquemas de argumentos de antes** — os parâmetros novos de `buscar_imoveis` (`area_minima`, `deslocamento`) existem no servidor, mas são ocultados do esquema visto pelos LLMs (`BENCHMARK_HIDDEN_PARAMS`). Isso é verificado por um teste de snapshot (`tests/test_superficie_benchmark.py`, contra fixtures geradas a partir do servidor do commit `e6e9bb1`). O recurso `estoque://esquema` que fundamenta os prompts não foi alterado; a documentação das ferramentas geoespaciais e dos parâmetros extras fica em `estoque://esquema-geo`. O teste cobre a superfície de ferramentas; não garante, por si só, a reprodução bit a bit de respostas de LLMs.
 
 Inspeção via CLI:
 
