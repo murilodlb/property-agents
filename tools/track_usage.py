@@ -23,8 +23,8 @@ def agregar(paths: list[Path]) -> dict:
     mensagens: dict[str, dict] = {}
     chamadas_subagente = 0
     compactacoes = 0
-    anterior_foi_compactacao = False
     for path in paths:
+        anterior_foi_compactacao = False
         for bruta in path.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
                 linha = json.loads(bruta)

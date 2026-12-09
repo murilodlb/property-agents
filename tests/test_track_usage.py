@@ -51,3 +51,11 @@ def test_agrega_sem_contar_id_duplicado(tmp_path: Path) -> None:
     assert "US$" in renderizar(
         r, precos={"entrada": 1, "saida": 1, "cache_escrita": 1, "cache_leitura": 1}
     )
+
+
+def test_compactacao_no_fim_de_um_arquivo_nao_esconde_a_do_proximo(tmp_path: Path) -> None:
+    a = tmp_path / "a.jsonl"
+    b = tmp_path / "b.jsonl"
+    a.write_text(_linha(type="system", subtype="compact_boundary"))
+    b.write_text(_linha(type="system", subtype="compact_boundary"))
+    assert agregar([a, b])["compactacoes"] == 2
