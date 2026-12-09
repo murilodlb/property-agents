@@ -20,7 +20,7 @@ property-agents/
 │   ├── index.html                    # Página única: mapa 3D, painéis e Arena dos agentes
 │   ├── css/styles.css                # Temas claro e escuro e layout responsivo
 │   ├── js/                           # Módulos ES sem etapa de build (mapa, sol, financiamento, replay)
-│   └── data/                         # imoveis.json e benchmark.json gerados por src/export_site.py
+│   └── data/                         # imoveis.json e benchmark.json (src/export_site.py); custo.json (tools/track_usage.py)
 ├── mcp_server/
 │   └── server.py                     # Servidor FastMCP ('imoveis-rn') com 9 ferramentas PT-BR
 ├── notebooks/
@@ -50,7 +50,8 @@ property-agents/
 │   ├── test_geo*.py / test_geocode.py / test_export_site.py  # Geo, geocodificação e exportação
 │   └── js/                           # Testes do dashboard (node --test), sem navegador
 ├── tools/
-│   └── track_usage.py                # Relatório de uso de tokens do desenvolvimento (dev/cost/)
+│   ├── track_usage.py                # Tokens e custo estimado do desenvolvimento (dev/cost/ e docs/data/custo.json)
+│   └── precos_modelos.json           # Preços oficiais por milhão de tokens usados na estimativa (fonte e data)
 ├── .env.example                      # Modelo de variáveis de ambiente para o Juiz Frontier
 ├── pyproject.toml                    # Dependências (uv), pytest, ruff e pyright
 └── README.md
@@ -317,6 +318,7 @@ A pasta `docs/` é um site estático — **Imóveis RN ao Sol** — que mostra o
 - **Arena dos agentes:** cartões e gráfico de acerto × custo das três arquiteturas, a matriz por categoria e um **replay animado** da comunicação (usuário, agentes, servidor MCP) nas 20 perguntas, com as três arquiteturas no mesmo relógio.
 
 - **Tema claro e escuro:** segue o tema do sistema; o botão no cabeçalho alterna, e a escolha fica salva no navegador.
+- **Quanto custou construir este dashboard:** no fim da página, os tokens que o Claude Code usou para construir o site (por modelo e por categoria: entrada, escrita de cache de 5 min e de 1 h, leitura de cache e saída), as chamadas a subagentes, as compactações e o custo estimado em US$ a preço de tabela da API, com a tabela completa e a nota de método.
 - **Palco da Arena:** o replay é um palco com as três arquiteturas lado a lado (constelações de agentes, mensagens, balões dos momentos, selo do juiz e placar ao vivo), com linha do tempo arrastável, velocidades e **tela cheia**. Atalhos com o palco em foco: espaço reproduz ou pausa, setas mudam de passo, F alterna a tela cheia.
 
 A página respeita `prefers-reduced-motion` (sem voos, sem animação do dia e replay passo a passo) e, no celular, os painéis viram gavetas.
@@ -326,6 +328,7 @@ A página respeita `prefers-reduced-motion` (sem voos, sem animação do dia e r
 ```bash
 uv run python data/geocode_properties.py   # data/geocode_cache.csv
 uv run python -m src.export_site           # docs/data/imoveis.json, docs/data/benchmark.json e tests/js/referencia.json
+uv run python tools/track_usage.py         # dev/cost/usage.md e docs/data/custo.json (retrato do uso até o momento)
 ```
 
 **Ver localmente:**
@@ -352,4 +355,5 @@ node --test 'tests/js/*.test.mjs'
 - **Sombra sem vizinhos nem relevo:** o Sol e a sombra são calculados a céu aberto, com fachadas alinhadas aos pontos cardeais; prédios vizinhos e o terreno não são considerados.
 - **Tempo por passo estimado no replay:** a ordem e o conteúdo das mensagens vêm dos registros do benchmark, mas a duração de cada passo é a latência total da execução dividida igualmente entre os passos, e o retorno das ferramentas não foi gravado.
 - **Placar parcial proporcional ao tempo:** durante o replay, chamadas ao modelo e tokens crescem em proporção ao tempo decorrido; só os totais finais foram gravados.
+- **Custo estimado, não pago:** o custo do desenvolvimento usa os preços de tabela da API em `tools/precos_modelos.json` (consultados em 9/12/2026); não considera assinatura, descontos nem ferramentas de servidor, e vale para o momento em que o script rodou.
 - **Contraste da cor "sem dado" no tema claro:** 2,61:1, abaixo da meta de 3:1; foi mantida para não se confundir com o cinza de "na média".
