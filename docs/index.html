@@ -5,7 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Imóveis RN ao Sol</title>
   <meta name="description" content="Imóveis à venda no Rio Grande do Norte em 3D: preço por m², comparação com o mercado e incidência de sol.">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e1116">
+  <script>
+    // Tema antes da primeira pintura (mesma regra de temaInicial em js/tema.js).
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("imoveis-rn-tema"); } catch (e) {}
+      if (t !== "claro" && t !== "escuro") {
+        t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+      if (t === "claro") {
+        document.querySelector('meta[name="color-scheme"]').setAttribute("content", "light");
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f4efe6");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="css/styles.css">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -27,6 +43,15 @@
       <a class="topo-repo" href="https://github.com/murilodlb/property-agents" rel="noopener">
         <span class="sr-only">Repositório no </span>GitHub
       </a>
+      <button class="tema-btn" id="btn-tema" type="button" aria-label="Mudar para o tema claro" title="Mudar para o tema claro">
+        <svg class="icone-sol-tema" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+        </svg>
+        <svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>
+        </svg>
+      </button>
     </nav>
   </header>
 

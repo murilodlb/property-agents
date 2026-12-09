@@ -120,7 +120,8 @@ export function tintaDoCeu(pos, bearing = 0) {
     return {
       fase: "noite",
       opacidade: 0.9,
-      fundo: "linear-gradient(180deg, #08142e 0%, #050a18 100%)",
+      // Tokens de styles.css: no tema claro a noite é um azul de anoitecer, que multiplica o papel.
+      fundo: "linear-gradient(180deg, var(--ceu-noite-alto) 0%, var(--ceu-noite-baixo) 100%)",
     };
   }
   if (pos.elevacao < ELEV_QUENTE) {

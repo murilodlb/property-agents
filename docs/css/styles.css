@@ -1,26 +1,68 @@
-/* Imóveis RN ao Sol — tema escuro único.
+/* Imóveis RN ao Sol — tema escuro (padrão) e tema claro.
    Princípios de Gestalt aplicados:
-   - figura-fundo: mapa base escurecido e dessaturado; só os dados têm cor;
+   - figura-fundo: mapa base dessaturado (escurecido no escuro, papel quente no claro); só os
+     dados têm cor;
    - semelhança: a escala de P/VP e o amarelo do Sol/seleção significam sempre a mesma coisa;
    - região comum e proximidade: cada grupo de controles vive num painel próprio;
    - continuidade: a escala de P/VP é um gradiente contínuo;
-   - ponto focal: o amarelo é reservado ao Sol e ao imóvel selecionado. */
+   - ponto focal: o amarelo é reservado ao Sol e ao imóvel selecionado.
+
+   Tokens: todo componente usa os nomes semânticos abaixo, nunca cores literais (conferido por
+   tests/js/tema-css.test.mjs, que também mede o contraste WCAG dos dois temas). O tema claro
+   não é o escuro invertido: papel levemente quente, painéis brancos com sombra suave e cores
+   de dados mais escuras e saturadas, no mesmo matiz. As cores do mapa (escala de P/VP, base e
+   cena solar) vivem em docs/js/mapa-tema.js; a legenda abaixo precisa bater com elas. */
 
 :root {
-  --fundo: #0e1116;
-  --painel: rgba(22, 27, 34, 0.92);
-  --borda: #2b323c;
+  color-scheme: dark;
+
+  /* Superfícies */
+  --fundo: #0e1116; /* página, cabeçalho, mapa antes de carregar */
+  --painel: rgba(22, 27, 34, 0.92); /* painéis flutuantes e cartões */
+  --campo: #0e1116; /* fundo de select, input, botões segmentados e nós do grafo */
+  --selecionado-fundo: #262d38; /* botão segmentado ou pergunta escolhida */
+  --realce: rgba(255, 255, 255, 0.06); /* hover sobre superfícies */
+  --trilho: #1a2233; /* trilho do horário (a noite) */
+  --atribuicao-fundo: rgba(14, 17, 22, 0.7);
+  --sombra: 0 8px 24px rgba(0, 0, 0, 0.35);
+
+  /* Linhas */
+  --borda: #2b323c; /* divisórias e contornos decorativos */
+  --borda-controle: #626b78; /* contorno de controles: ≥ 3:1 sobre o painel */
+  --aresta-percorrida: #4c5666;
+
+  /* Texto */
   --texto: #e6e9ee;
   --texto-suave: #9aa4b2;
-  --destaque: #f2c14e;
+  --noite-texto: #7d8fb3;
+  --icone-mapa-filtro: invert(0.88); /* ícones (pretos) dos controles do MapLibre */
 
-  /* Escala divergente de P/VP (segura para daltonismo). */
+  /* Destaque: Sol, seleção e foco */
+  --destaque: #f2c14e; /* bordas, traços, foco */
+  --destaque-fundo: #f2c14e; /* preenchimento de botões */
+  --destaque-texto: #f2c14e; /* texto em destaque */
+  --texto-sobre-destaque: #0e1116;
+  --destaque-veu: rgba(242, 193, 78, 0.12);
+  --sol-nucleo: #fff3c4;
+  --sol-halo: rgba(242, 193, 78, 0.14);
+  --sol-brilho: rgba(242, 193, 78, 0.45);
+  --polegar-halo: rgba(242, 193, 78, 0.25);
+  --polegar-brilho: rgba(242, 193, 78, 0.7);
+  --sol-agulha: #ffd866;
+  --rosa-petala: rgba(242, 193, 78, 0.3);
+  --dia-borda: #ffb36b; /* faixa do dia no trilho: nascer/pôr */
+  --dia-meio: #fff3cf; /* faixa do dia no trilho: meio-dia */
+  --ceu-noite-alto: #08142e; /* véu do céu à noite (.ceu), sobre o mapa */
+  --ceu-noite-baixo: #050a18;
+
+  /* Escala divergente de P/VP (segura para daltonismo); igual a ESCALAS_PVP.escuro. */
   --pvp-muito-abaixo: #1b9e9a; /* ≤ 0,6 */
   --pvp-abaixo: #7fcdbb; /* 0,8 */
   --pvp-media: #d9d9d9; /* 1,0 */
   --pvp-acima: #fdae61; /* 1,3 */
   --pvp-muito-acima: #e8601c; /* ≥ 1,6 */
   --pvp-sem-dado: #5c6570;
+  --pvp-media-translucida: color-mix(in srgb, var(--pvp-media) 60%, transparent);
   --escala-pvp: linear-gradient(
     90deg,
     var(--pvp-muito-abaixo) 0%,
@@ -30,16 +72,101 @@
     var(--pvp-muito-acima) 100%
   );
 
-  /* Cores fixas por arquitetura de agente. */
+  /* Cores fixas por arquitetura de agente e vereditos do juiz. */
   --arq-unico: #6aa5ff;
   --arq-verificador: #c58af9;
   --arq-supervisor: #5fd38d;
+  --veredito-ok: #5fd38d;
+  --veredito-erro: #ff7b72;
+  --veredito-parcial: #fdae61;
 
   --raio: 10px;
   --respiro: 16px;
   --altura-topo: 56px;
-  --sombra: 0 8px 24px rgba(0, 0, 0, 0.35);
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-theme="claro"] {
+  color-scheme: light;
+
+  --fundo: #f4efe6;
+  --painel: rgba(255, 255, 255, 0.94);
+  --campo: #ffffff;
+  --selecionado-fundo: #f8ecd0;
+  --realce: rgba(70, 50, 20, 0.06);
+  --trilho: #e7dfd0;
+  --atribuicao-fundo: rgba(255, 255, 255, 0.78);
+  --sombra: 0 1px 2px rgba(60, 45, 25, 0.08), 0 8px 24px rgba(60, 45, 25, 0.12);
+
+  --borda: #e3dbcd;
+  --borda-controle: #8d8373;
+  --aresta-percorrida: #a3998a;
+
+  --texto: #1d2127;
+  --texto-suave: #5a6170;
+  --noite-texto: #44558a;
+  --icone-mapa-filtro: none;
+
+  --destaque: #b07400;
+  --destaque-fundo: #f2b632;
+  --destaque-texto: #875600;
+  --texto-sobre-destaque: #1d2127;
+  --destaque-veu: rgba(242, 182, 50, 0.16);
+  --sol-nucleo: #ffe08a;
+  --sol-halo: rgba(214, 150, 10, 0.16);
+  --sol-brilho: rgba(232, 160, 20, 0.4);
+  --polegar-halo: rgba(176, 116, 0, 0.35);
+  --polegar-brilho: rgba(232, 160, 20, 0.45);
+  --sol-agulha: #b47800;
+  --rosa-petala: rgba(242, 182, 50, 0.35);
+  --dia-borda: #f0a03c;
+  --dia-meio: #ffd873;
+  --ceu-noite-alto: #5d6f9e;
+  --ceu-noite-baixo: #4a5a86;
+
+  /* Igual a ESCALAS_PVP.claro: cada parada ≥ 3:1 sobre o fundo e sobre o mapa claro. */
+  --pvp-muito-abaixo: #00706c;
+  --pvp-abaixo: #2e8c80;
+  --pvp-media: #7a746b;
+  --pvp-acima: #c0620c;
+  --pvp-muito-acima: #a2360a;
+  --pvp-sem-dado: #8e96a0;
+
+  --arq-unico: #2463c9;
+  --arq-verificador: #8540c4;
+  --arq-supervisor: #15784a;
+  --veredito-ok: #15784a;
+  --veredito-erro: #c22f2a;
+  --veredito-parcial: #a65500;
+}
+
+/* Troca de tema suave nas superfícies (≈ 200 ms); o texto herda a transição do painel. */
+body,
+.topo,
+.painel,
+.maplibregl-ctrl-group,
+#arena,
+.arena-cartao,
+.arena-figura,
+.coluna,
+.linha-tempo,
+.rodape {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .topo,
+  .painel,
+  .maplibregl-ctrl-group,
+  #arena,
+  .arena-cartao,
+  .arena-figura,
+  .coluna,
+  .linha-tempo,
+  .rodape {
+    transition: none;
+  }
 }
 
 *,
@@ -123,8 +250,8 @@ h2 {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, #ffe29a, var(--destaque) 60%);
-  box-shadow: 0 0 0 4px rgba(242, 193, 78, 0.14), 0 0 18px rgba(242, 193, 78, 0.45);
+  background: radial-gradient(circle at 40% 40%, var(--sol-nucleo), var(--destaque-fundo) 60%);
+  box-shadow: 0 0 0 4px var(--sol-halo), 0 0 18px var(--sol-brilho);
 }
 
 .marca-texto {
@@ -165,11 +292,46 @@ h2 {
 
 .topo-nav a:hover {
   color: var(--texto);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--realce);
 }
 
 .topo-repo {
   border: 1px solid var(--borda);
+}
+
+/* Botão de tema: mostra o ícone do tema para o qual leva (Lua no claro, Sol no escuro). */
+.tema-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: 4px;
+  padding: 0;
+  color: var(--texto-suave);
+  background: transparent;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tema-btn:hover {
+  color: var(--texto);
+  background: var(--realce);
+}
+
+.tema-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tema-btn .icone-lua,
+[data-theme="claro"] .tema-btn .icone-sol-tema {
+  display: none;
+}
+
+[data-theme="claro"] .tema-btn .icone-lua {
+  display: block;
 }
 
 /* ---------- Seção do mapa ---------- */
@@ -276,8 +438,8 @@ h2 {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--destaque);
-  box-shadow: 0 0 8px rgba(242, 193, 78, 0.6);
+  background: var(--destaque-fundo);
+  box-shadow: 0 0 8px var(--sol-brilho);
 }
 
 #aviso-mapa {
@@ -312,7 +474,7 @@ h2 {
 }
 
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(0.88);
+  filter: var(--icone-mapa-filtro);
 }
 
 .maplibregl-ctrl-top-right {
@@ -327,7 +489,7 @@ h2 {
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgba(14, 17, 22, 0.7) !important;
+  background: var(--atribuicao-fundo) !important;
   color: var(--texto-suave);
   font-size: 11px;
 }
@@ -354,7 +516,7 @@ h2 {
 }
 
 .ctrl-enquadrar button:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: var(--realce) !important;
 }
 
 /* ---------- Legenda ---------- */
@@ -451,7 +613,7 @@ h2 {
 .amostra-aprox {
   background:
     linear-gradient(var(--pvp-media), var(--pvp-media)) 4px 100% / 6px 100% no-repeat,
-    linear-gradient(rgba(217, 217, 217, 0.6), rgba(217, 217, 217, 0.6)) 14px 100% / 6px 100%
+    linear-gradient(var(--pvp-media-translucida), var(--pvp-media-translucida)) 14px 100% / 6px 100%
       no-repeat;
 }
 
@@ -492,7 +654,7 @@ h2 {
 
 .tabela-alternativa tbody tr:hover,
 .tabela-alternativa tbody tr:focus-visible {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--realce);
 }
 
 .chip-pvp {
@@ -578,6 +740,10 @@ h2 {
     padding: 6px 6px;
     font-size: 13px;
     white-space: nowrap;
+  }
+
+  .tema-btn {
+    margin-left: 0;
   }
 
   /* Pilha: legenda no topo, área livre do mapa, gavetas, barra solar na largura toda. */
@@ -749,6 +915,14 @@ h2 {
   }
 }
 
+/* Celular estreito: o botão de tema precisa de espaço; o link "Mapa" sai, pois a marca já leva
+   ao mapa. */
+@media (max-width: 479.98px) {
+  .topo-nav a[href="#mapa-secao"] {
+    display: none;
+  }
+}
+
 /* ---------- Task 8: filtros e ficha do imóvel ---------- */
 
 .filtro-titulo,
@@ -779,8 +953,8 @@ h2 {
   width: 100%;
   padding: 7px 8px;
   color: var(--texto);
-  background: var(--fundo);
-  border: 1px solid var(--borda);
+  background: var(--campo);
+  border: 1px solid var(--borda-controle);
   border-radius: 8px;
   font: inherit;
   font-size: 13.5px;
@@ -793,7 +967,7 @@ h2 {
 
 .segmentado {
   display: flex;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -802,7 +976,7 @@ h2 {
   flex: 1;
   padding: 6px 4px;
   color: var(--texto-suave);
-  background: var(--fundo);
+  background: var(--campo);
   border: 0;
   border-left: 1px solid var(--borda);
   font: inherit;
@@ -816,7 +990,7 @@ h2 {
 
 .segmentado button[aria-pressed="true"] {
   color: var(--texto);
-  background: #262d38;
+  background: var(--selecionado-fundo);
   box-shadow: inset 0 -2px 0 var(--destaque);
   font-weight: 600;
 }
@@ -838,7 +1012,7 @@ h2 {
 
 .filtro-vazio {
   margin: 4px 0 0;
-  color: var(--destaque);
+  color: var(--destaque-texto);
   font-size: 13px;
 }
 
@@ -881,7 +1055,7 @@ h2 {
 .btn {
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -895,20 +1069,20 @@ h2 {
 }
 
 .btn-sec:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--realce);
 }
 
 .btn-sec.destaque {
-  color: var(--fundo);
-  background: var(--destaque);
+  color: var(--texto-sobre-destaque);
+  background: var(--destaque-fundo);
   border-color: var(--destaque);
 }
 
 .btn-prim {
   width: 100%;
   margin-top: 8px;
-  color: var(--fundo);
-  background: var(--destaque);
+  color: var(--texto-sobre-destaque);
+  background: var(--destaque-fundo);
   border-color: var(--destaque);
 }
 
@@ -926,7 +1100,7 @@ h2 {
   padding: 0;
   color: var(--texto-suave);
   background: transparent;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: 8px;
   font-size: 18px;
   line-height: 1;
@@ -935,7 +1109,7 @@ h2 {
 
 .ficha-fechar:hover {
   color: var(--texto);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--realce);
 }
 
 .ficha-sub,
@@ -1028,7 +1202,7 @@ h2 {
 .ficha-link {
   display: inline-block;
   margin-top: 12px;
-  color: var(--destaque);
+  color: var(--destaque-texto);
   font-size: 13.5px;
 }
 
@@ -1091,6 +1265,13 @@ h2 {
   }
 }
 
+/* No claro, a luz suave quase não escurece o papel: à noite e no crepúsculo a tinta multiplica
+   (o mapa escurece de verdade, como no tema escuro). */
+[data-theme="claro"] .ceu[data-fase="noite"],
+[data-theme="claro"] .ceu[data-fase="crepusculo"] {
+  mix-blend-mode: multiply;
+}
+
 #barra-solar {
   width: min(720px, 100%);
 }
@@ -1112,12 +1293,11 @@ h2 {
 #sb-data {
   padding: 4px 8px;
   color: var(--texto);
-  background: var(--fundo);
-  border: 1px solid var(--borda);
+  background: var(--campo);
+  border: 1px solid var(--borda-controle);
   border-radius: 6px;
   font: inherit;
   font-size: 13.5px;
-  color-scheme: dark;
 }
 
 .sb-atalhos {
@@ -1130,7 +1310,7 @@ h2 {
   padding: 4px 10px;
   color: var(--texto-suave);
   background: none;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: 999px;
   font: inherit;
   font-size: 12.5px;
@@ -1142,8 +1322,8 @@ h2 {
 }
 
 .sb-atalho[aria-pressed="true"] {
-  color: var(--fundo);
-  background: var(--destaque);
+  color: var(--texto-sobre-destaque);
+  background: var(--destaque-fundo);
   border-color: var(--destaque);
 }
 
@@ -1154,7 +1334,7 @@ h2 {
   width: 34px;
   height: 34px;
   padding: 0;
-  background: rgba(242, 193, 78, 0.12);
+  background: var(--destaque-veu);
   border: 1px solid var(--destaque);
   border-radius: 50%;
   cursor: pointer;
@@ -1208,12 +1388,12 @@ h2 {
 .sb-trilho::before {
   left: 0;
   right: 0;
-  background: #1a2233;
+  background: var(--trilho);
   border: 1px solid var(--borda);
 }
 
 .sb-dia {
-  background: linear-gradient(90deg, #ffb36b, #fff3cf 50%, #ffb36b);
+  background: linear-gradient(90deg, var(--dia-borda), var(--dia-meio) 50%, var(--dia-borda));
   opacity: 0.85;
 }
 
@@ -1272,18 +1452,18 @@ h2 {
   height: var(--polegar);
   margin-top: 3px;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, #fff3c4, var(--destaque) 65%);
+  background: radial-gradient(circle at 40% 40%, var(--sol-nucleo), var(--destaque-fundo) 65%);
   border: 0;
-  box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.25), 0 0 12px rgba(242, 193, 78, 0.7);
+  box-shadow: 0 0 0 3px var(--polegar-halo), 0 0 12px var(--polegar-brilho);
 }
 
 #sb-hora::-moz-range-thumb {
   width: var(--polegar);
   height: var(--polegar);
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, #fff3c4, var(--destaque) 65%);
+  background: radial-gradient(circle at 40% 40%, var(--sol-nucleo), var(--destaque-fundo) 65%);
   border: 0;
-  box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.25), 0 0 12px rgba(242, 193, 78, 0.7);
+  box-shadow: 0 0 0 3px var(--polegar-halo), 0 0 12px var(--polegar-brilho);
 }
 
 .sb-hora-valor {
@@ -1302,7 +1482,7 @@ h2 {
 }
 
 .sb-leitura.noite {
-  color: #7d8fb3;
+  color: var(--noite-texto);
 }
 
 /* Aba Sol da ficha. */
@@ -1363,7 +1543,7 @@ h2 {
 }
 
 .rosa-petala {
-  fill: rgba(242, 193, 78, 0.3);
+  fill: var(--rosa-petala);
   stroke: var(--destaque);
   stroke-width: 1.5;
 }
@@ -1375,13 +1555,13 @@ h2 {
 }
 
 .rosa-agulha line {
-  stroke: #ffd866;
+  stroke: var(--sol-agulha);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
 
 .rosa-agulha circle {
-  fill: #ffd866;
+  fill: var(--sol-agulha);
 }
 
 .rosa-agulha.abaixo {
@@ -1486,8 +1666,8 @@ h2 {
   width: 100%;
   padding: 7px 8px;
   color: var(--texto);
-  background: var(--fundo);
-  border: 1px solid var(--borda);
+  background: var(--campo);
+  border: 1px solid var(--borda-controle);
   border-radius: 8px;
   font: inherit;
   font-size: 13.5px;
@@ -1508,7 +1688,7 @@ h2 {
   margin: 2px 0 0;
   font-size: 20px;
   font-weight: 700;
-  color: var(--destaque);
+  color: var(--destaque-texto);
 }
 
 .fin-grafico {
@@ -1573,12 +1753,6 @@ h2 {
    Destino comum: as três colunas obedecem a um único relógio.
    Continuidade: arestas percorridas ficam mais claras; a linha do tempo marca o fim de cada uma.
    Ponto focal: só o par de nós ativo e o pulso ficam em opacidade total. */
-
-:root {
-  --veredito-ok: #5fd38d;
-  --veredito-erro: #ff7b72;
-  --veredito-parcial: #fdae61;
-}
 
 .arena-cartoes {
   display: grid;
@@ -1765,8 +1939,8 @@ h2 {
   min-width: 40px;
   padding: 6px 4px 5px;
   color: var(--texto);
-  background: var(--fundo);
-  border: 1px solid var(--borda);
+  background: var(--campo);
+  border: 1px solid var(--borda-controle);
   border-radius: 8px;
   font: inherit;
   font-size: 13px;
@@ -1775,11 +1949,11 @@ h2 {
 }
 
 .pergunta-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--realce);
 }
 
 .pergunta-btn[aria-pressed="true"] {
-  background: #262d38;
+  background: var(--selecionado-fundo);
   border-color: var(--texto-suave);
   box-shadow: inset 0 -2px 0 var(--destaque);
 }
@@ -1890,7 +2064,7 @@ h2 {
 }
 
 .aresta.percorrida {
-  stroke: #4c5666;
+  stroke: var(--aresta-percorrida);
 }
 
 .aresta-atual {
@@ -1909,7 +2083,7 @@ h2 {
 }
 
 .no rect {
-  fill: var(--fundo);
+  fill: var(--campo);
   stroke-width: 1.5;
 }
 
@@ -1933,7 +2107,7 @@ h2 {
 
 .pulso {
   fill: var(--cor-msg);
-  stroke: var(--fundo);
+  stroke: var(--campo);
   stroke-width: 2;
 }
 
@@ -1945,7 +2119,7 @@ h2 {
   fill: var(--texto);
   font-size: 10px;
   paint-order: stroke;
-  stroke: var(--fundo);
+  stroke: var(--campo);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
@@ -1987,7 +2161,7 @@ h2 {
 
 .coluna-registro li.atual {
   color: var(--texto);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--realce);
   border-left-color: var(--cor-arq);
 }
 
