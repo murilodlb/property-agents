@@ -1,0 +1,156 @@
+{
+  "gerado_em": "2026-12-09T21:42:23Z",
+  "fonte": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "consultado_em": "2026-12-09",
+  "moeda": "USD",
+  "unidade": "por milhão de tokens",
+  "observacoes": [
+    "Estimativa a preço de tabela da API da Anthropic, na data da consulta dos preços. O desenvolvimento pode ter sido feito sob assinatura, com descontos ou outro contrato, então o valor pago de fato pode ser outro.",
+    "Ferramentas de servidor (por exemplo buscas e leituras na web) não entram na estimativa.",
+    "Requisições sem o detalhamento da escrita de cache foram tratadas como cache de 5 min.",
+    "Retrato do momento em que o relatório foi gerado: sessões posteriores não estão incluídas."
+  ],
+  "periodo": {
+    "inicio": "2026-12-09T18:11:14Z",
+    "fim": "2026-12-09T21:42:21Z"
+  },
+  "transcricoes": 35,
+  "chamadas_subagente": 34,
+  "compactacoes": 4,
+  "modelos_sem_preco": [],
+  "totais": {
+    "requisicoes": 1200,
+    "entrada": 2514,
+    "cache_escrita_5m": 4200121,
+    "cache_escrita_1h": 614704,
+    "cache_leitura": 198545309,
+    "saida": 1202574,
+    "requisicoes_cache_sem_detalhe": 0,
+    "requisicoes_faixa_longa": 0,
+    "custo": {
+      "entrada": 0.010283,
+      "cache_escrita_5m": 15.412091,
+      "cache_escrita_1h": 9.835264,
+      "cache_leitura": 36.945993,
+      "saida": 24.78117,
+      "total": 86.984801
+    },
+    "tokens": 204565222
+  },
+  "por_modelo": {
+    "claude-fable-5-2": {
+      "requisicoes": 149,
+      "entrada": 394,
+      "cache_escrita_5m": 0,
+      "cache_escrita_1h": 614704,
+      "cache_leitura": 36326452,
+      "saida": 190618,
+      "requisicoes_cache_sem_detalhe": 0,
+      "requisicoes_faixa_longa": 0,
+      "custo": {
+        "entrada": 0.003152,
+        "cache_escrita_5m": 0.0,
+        "cache_escrita_1h": 9.835264,
+        "cache_leitura": 7.26529,
+        "saida": 7.62472,
+        "total": 24.728426
+      },
+      "tokens": 37132168
+    },
+    "claude-haiku-5-5": {
+      "requisicoes": 17,
+      "entrada": 34,
+      "cache_escrita_5m": 129367,
+      "cache_escrita_1h": 0,
+      "cache_leitura": 1086637,
+      "saida": 17021,
+      "requisicoes_cache_sem_detalhe": 0,
+      "requisicoes_faixa_longa": 0,
+      "custo": {
+        "entrada": 3e-06,
+        "cache_escrita_5m": 0.016171,
+        "cache_escrita_1h": 0.0,
+        "cache_leitura": 0.010866,
+        "saida": 0.008511,
+        "total": 0.035551
+      },
+      "tokens": 1233059
+    },
+    "claude-opus-5-5": {
+      "requisicoes": 738,
+      "entrada": 1478,
+      "cache_escrita_5m": 2087614,
+      "cache_escrita_1h": 0,
+      "cache_leitura": 135566138,
+      "saida": 719859,
+      "requisicoes_cache_sem_detalhe": 0,
+      "requisicoes_faixa_longa": 0,
+      "custo": {
+        "entrada": 0.005912,
+        "cache_escrita_5m": 10.43807,
+        "cache_escrita_1h": 0.0,
+        "cache_leitura": 27.113228,
+        "saida": 14.39718,
+        "total": 51.95439
+      },
+      "tokens": 138375089
+    },
+    "claude-sonnet-5-5": {
+      "requisicoes": 296,
+      "entrada": 608,
+      "cache_escrita_5m": 1983140,
+      "cache_escrita_1h": 0,
+      "cache_leitura": 25566082,
+      "saida": 275076,
+      "requisicoes_cache_sem_detalhe": 0,
+      "requisicoes_faixa_longa": 0,
+      "custo": {
+        "entrada": 0.001216,
+        "cache_escrita_5m": 4.95785,
+        "cache_escrita_1h": 0.0,
+        "cache_leitura": 2.556608,
+        "saida": 2.75076,
+        "total": 10.266434
+      },
+      "tokens": 27824906
+    }
+  },
+  "precos": {
+    "claude-fable-5-2": {
+      "entrada": 8,
+      "cache_escrita_5m": 10,
+      "cache_escrita_1h": 16,
+      "cache_leitura": 0.2,
+      "saida": 40
+    },
+    "claude-opus-5-5": {
+      "entrada": 4,
+      "cache_escrita_5m": 5,
+      "cache_escrita_1h": 8,
+      "cache_leitura": 0.2,
+      "saida": 20
+    },
+    "claude-sonnet-5-5": {
+      "entrada": 2,
+      "cache_escrita_5m": 2.5,
+      "cache_escrita_1h": 4,
+      "cache_leitura": 0.1,
+      "saida": 10
+    },
+    "claude-haiku-5-5": {
+      "entrada": 0.1,
+      "cache_escrita_5m": 0.125,
+      "cache_escrita_1h": 0.2,
+      "cache_leitura": 0.01,
+      "saida": 0.5,
+      "faixa_longa": {
+        "prompt_acima_de": 100000,
+        "entrada": 0.5,
+        "cache_escrita_5m": 0.625,
+        "cache_escrita_1h": 1,
+        "cache_leitura": 0.05,
+        "saida": 2.5
+      }
+    }
+  }
+}
