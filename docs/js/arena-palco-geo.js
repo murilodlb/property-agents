@@ -193,7 +193,7 @@ export function caixaDoBalao(layout, k, no, destino) {
     const foraDoPalco = largura * altura - areaComum(caixa, palco);
     const foraDaColuna = largura - Math.max(0, Math.min(caixa.x1, constelacao.x1) - Math.max(caixa.x0, constelacao.x0));
     const cobreCaminho = amostras.filter((p) => p.x > caixa.x0 && p.x < caixa.x1 && p.y > caixa.y0 && p.y < caixa.y1).length;
-    const custo = (cobreNos + foraDoPalco) * 100 + foraDaColuna * 2 + cobreCaminho * 30 + ordem;
+    const custo = (cobreNos + foraDoPalco) * 100 + foraDaColuna * 5 + cobreCaminho * 30 + ordem;
     if (!melhor || custo < melhor.custo) melhor = { ...cand, caixa, custo };
   });
   const { custo, ...resultado } = melhor;

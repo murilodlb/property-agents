@@ -7,25 +7,64 @@ const VELOCIDADES = [0.5, 1, 2, 4];
 const textoVelocidade = (v) => `${String(v).replace(".", ",")}×`;
 const SIMBOLOS = { delegacao: "▸", reprovacao: "✕", revisao: "↺", aprovacao: "✓", resposta: "★" };
 
-/** true se o navegador permite tela cheia num elemento. */
-export function telaCheiaDisponivel() {
-  return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-}
+const ESPERA_TELA_CHEIA = 700;
 
-/** Elemento em tela cheia agora (ou null). */
+/** Elemento em tela cheia (Fullscreen API) agora, ou null. */
 export function elementoEmTelaCheia() {
   return document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
 }
 
-/** Entra em tela cheia com `alvo` ou sai, se já estiver. */
-export function alternarTelaCheia(alvo) {
-  if (elementoEmTelaCheia()) {
-    (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document);
-    return;
+/**
+ * Tela cheia de `alvo`. Usa a Fullscreen API; se ela não existe, recusa ou não responde em
+ * 700 ms (alguns navegadores embutidos), cai para uma tela cheia na própria página (camada fixa,
+ * saída por Esc ou pelo botão). `aoMudar(ativa)` é chamada a cada entrada e saída.
+ * Devolve { alternar(), ativa() }.
+ */
+export function criarTelaCheia(alvo, aoMudar) {
+  let simulada = false;
+  const ativa = () => simulada || elementoEmTelaCheia() === alvo;
+  const avisar = () => {
+    alvo.classList.toggle("em-tela-cheia", ativa());
+    alvo.classList.toggle("tela-cheia-simulada", simulada);
+    document.documentElement.classList.toggle("palco-em-tela-cheia", simulada);
+    aoMudar(ativa());
+  };
+  const simular = (sim) => {
+    simulada = sim;
+    avisar();
+    if (sim) alvo.focus();
+  };
+
+  function alternar() {
+    if (simulada) return simular(false);
+    if (elementoEmTelaCheia()) {
+      (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document);
+      return undefined;
+    }
+    const pedir = alvo.requestFullscreen ?? alvo.webkitRequestFullscreen;
+    if (!pedir || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return simular(true);
+    let respondeu = false;
+    Promise.resolve(pedir.call(alvo)).then(() => {
+      respondeu = true;
+    }, () => {
+      respondeu = true;
+      simular(true);
+    });
+    setTimeout(() => {
+      if (!respondeu && !elementoEmTelaCheia()) simular(true);
+    }, ESPERA_TELA_CHEIA);
+    return undefined;
   }
-  const pedir = alvo.requestFullscreen ?? alvo.webkitRequestFullscreen;
-  const r = pedir?.call(alvo);
-  r?.catch?.(() => {});
+
+  document.addEventListener("fullscreenchange", avisar);
+  document.addEventListener("webkitfullscreenchange", avisar);
+  document.addEventListener("keydown", (e) => {
+    if (simulada && e.key === "Escape") {
+      e.preventDefault();
+      simular(false);
+    }
+  });
+  return { alternar, ativa };
 }
 
 /**
@@ -61,7 +100,7 @@ export function criarControles(acoes) {
   const leitura = h("output", { class: "lt-leitura" });
   const botaoTelaCheia = h("button", {
     type: "button", class: "btn btn-sec lt-tela-cheia", "aria-pressed": "false",
-    title: "Tela cheia (F)", onclick: acoes.telaCheia, hidden: !telaCheiaDisponivel(),
+    title: "Tela cheia (F)", onclick: acoes.telaCheia,
   }, h("span", { class: "lt-icone", "aria-hidden": "true" }, "⛶"), h("span", { class: "lt-texto-tela" }, "Tela cheia"));
 
   const el = h("div", { class: "linha-tempo", role: "group", "aria-label": "Controles do replay" },

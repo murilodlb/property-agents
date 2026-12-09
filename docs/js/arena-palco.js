@@ -59,6 +59,7 @@ export function criarPalco(benchmark) {
   const midia = window.matchMedia(CONSULTA_CELULAR);
 
   let layoutBase = null;
+  let ultimoLayout = null;
   let medida = { escala: 1, dx: 0, dy: 0 };
   let execucoes = null;
   let momentos = null;
@@ -85,6 +86,7 @@ export function criarPalco(benchmark) {
 
   function construir() {
     layoutBase = layoutPalco(sistemas, midia.matches ? "uma" : "tres");
+    ultimoLayout = null;
     const { largura: W, altura: H } = layoutBase;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     el.dataset.modo = layoutBase.modo;
@@ -166,9 +168,14 @@ export function criarPalco(benchmark) {
       if (b.texto !== texto) {
         b.status.textContent = texto;
         b.texto = texto;
+        b.botao.title = "";
       }
-      b.botao.title = uma ? `Mostrar ${sis.nome}` : (b.botao.getAttribute("aria-pressed") === "true"
+      const acao = uma ? `Mostrar ${sis.nome}` : (b.botao.getAttribute("aria-pressed") === "true"
         ? `Soltar o foco de ${sis.nome}` : `Fixar o foco em ${sis.nome}`);
+      if (b.botao.title !== acao) {
+        b.botao.title = acao;
+        b.botao.setAttribute("aria-label", `${acao} (${texto})`);
+      }
       b.botao.classList.toggle("em-destaque", !uma && destaques[sis.id] > 0.5);
       if (uma) continue;
       const k = layout.constelacoes[sis.id];
@@ -237,6 +244,7 @@ export function criarPalco(benchmark) {
     const intensidade = semMovimento ? 0 : 0.34 + 0.56 * f;
     const pesos = Object.fromEntries(sistemas.map((sis) => [sis.id, 1 + intensidade * destaques[sis.id]]));
     const layout = aplicarFoco(layoutBase, pesos);
+    ultimoLayout = layout;
     const maior = Math.max(...Object.values(destaques));
     const brilhos = Object.fromEntries(sistemas.map((sis) => [sis.id,
       layout.modo === "uma" ? 1 : 1 - 0.42 * (maior - destaques[sis.id])]));
@@ -262,7 +270,7 @@ export function criarPalco(benchmark) {
     if (!layoutBase || layoutBase.modo === "uma" || e.target.closest("button, .palco-resumo")) return;
     const r = cena.getBoundingClientRect();
     const x = (e.clientX - r.left - medida.dx) / medida.escala;
-    const cols = Object.entries(aplicarFoco(layoutBase, {}).constelacoes);
+    const cols = Object.entries((ultimoLayout ?? layoutBase).constelacoes);
     const alvo = cols.find(([, k]) => x >= k.x0 && x < k.x1);
     if (alvo) fixar(alvo[0]);
   });

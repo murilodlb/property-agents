@@ -1,9 +1,6 @@
-// Cálculos puros da Arena dos agentes: layout dos grafos, arestas, fronteiras de passo e textos.
+// Cálculos puros da Arena dos agentes: nomes dos nós, arestas, fronteiras de passo e textos.
 // Sem DOM: testado em Node (tests/js/arena.test.mjs).
 import { duracaoPasso } from "./replay.js";
-
-/** Dimensões do viewBox de cada grafo. */
-export const VIEWBOX = { largura: 320, altura: 240 };
 
 const ROTULOS_NOS = {
   usuario: ["Usuário"],
@@ -16,11 +13,8 @@ const ROTULOS_NOS = {
   analista_financeiro: ["Analista", "financeiro"],
   mcp: ["Servidor MCP"],
 };
-const PRINCIPAIS = new Set(["agente_unico", "gerador", "supervisor", "verificador"]);
-const ALTURA_NO = 30;
-const MARGEM_Y = 24;
 
-/** Rótulo do nó em uma ou duas linhas, para caber na caixa do grafo. */
+/** Rótulo do nó em uma ou duas linhas, para caber abaixo do nó no palco. */
 export function linhasDoNo(no) {
   return ROTULOS_NOS[no] ?? [no.replaceAll("_", " ")];
 }
@@ -28,31 +22,6 @@ export function linhasDoNo(no) {
 /** Nome legível do nó ("Pesquisador de mercado"). */
 export function nomeDoNo(no) {
   return linhasDoNo(no).join(" ");
-}
-
-/**
- * Caixa {x, y, largura, altura} (centro) de cada nó: usuário no topo, agentes principais
- * numa linha, especialistas na seguinte e o servidor MCP na base, tudo centralizado.
- */
-export function posicoesNos(nos) {
-  const linhas = [
-    nos.filter((n) => n === "usuario"),
-    nos.filter((n) => PRINCIPAIS.has(n)),
-    nos.filter((n) => n !== "usuario" && n !== "mcp" && !PRINCIPAIS.has(n)),
-    nos.filter((n) => n === "mcp"),
-  ].filter((l) => l.length);
-  const { largura: W, altura: H } = VIEWBOX;
-  const passoY = linhas.length > 1 ? (H - 2 * MARGEM_Y) / (linhas.length - 1) : 0;
-  const pos = {};
-  linhas.forEach((linha, i) => {
-    const n = linha.length;
-    const passoX = n === 2 ? 140 : Math.min(106, (W - 8) / n);
-    const largura = Math.min(104, passoX - 8);
-    linha.forEach((no, j) => {
-      pos[no] = { x: W / 2 + (j - (n - 1) / 2) * passoX, y: MARGEM_Y + i * passoY, largura, altura: ALTURA_NO };
-    });
-  });
-  return pos;
 }
 
 /** Nome da propriedade CSS com a cor fixa da arquitetura. */
@@ -65,57 +34,6 @@ export function corArq(id) {
 /** Chave de uma aresta não direcionada. */
 export function chaveAresta(a, b) {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
-}
-
-/** Pares [a, b] (ordenados) que trocam mensagens em alguma das execuções; ignora laços. */
-export function arestasDoSistema(execucoes) {
-  const chaves = new Set();
-  for (const e of execucoes) {
-    for (const p of e.passos) if (p.de !== p.para) chaves.add(chaveAresta(p.de, p.para));
-  }
-  return [...chaves].sort().map((k) => k.split("|"));
-}
-
-/** Ponto do pulso entre `origem` e `destino` no progresso 0–1. */
-export function pontoNaAresta(origem, destino, progresso) {
-  const p = Math.min(1, Math.max(0, progresso));
-  return { x: origem.x + (destino.x - origem.x) * p, y: origem.y + (destino.y - origem.y) * p };
-}
-
-/** Frações {inicio, fim} da aresta entre a borda da caixa de origem e a da caixa de destino. */
-export function trechoVisivel(origem, destino) {
-  const dx = Math.abs(destino.x - origem.x);
-  const dy = Math.abs(destino.y - origem.y);
-  const saida = (c) => Math.min(dx ? c.largura / 2 / dx : Infinity, dy ? c.altura / 2 / dy : Infinity);
-  const inicio = saida(origem);
-  const fim = 1 - saida(destino);
-  return inicio < fim ? { inicio, fim } : { inicio: 0.5, fim: 0.5 };
-}
-
-/** Pontos [ponta, base1, base2] de uma seta de `tamanho` px na borda da caixa de destino. */
-export function pontaDaSeta(origem, destino, tamanho) {
-  const ponta = pontoNaAresta(origem, destino, trechoVisivel(origem, destino).fim);
-  const comprimento = Math.hypot(destino.x - origem.x, destino.y - origem.y) || 1;
-  const [ux, uy] = [(destino.x - origem.x) / comprimento, (destino.y - origem.y) / comprimento];
-  const [bx, by] = [ponta.x - ux * tamanho, ponta.y - uy * tamanho];
-  const meia = tamanho * 0.55;
-  return [[ponta.x, ponta.y], [bx - uy * meia, by + ux * meia], [bx + uy * meia, by - ux * meia]];
-}
-
-/**
- * Posição do rótulo do pulso no progresso 0–1: segue o pulso pelo trecho central da aresta,
- * ao lado das arestas verticais e acima das horizontais, sem cobrir as caixas dos nós.
- */
-export function ancoraDoRotulo(origem, destino, progresso) {
-  const { inicio, fim } = trechoVisivel(origem, destino);
-  const p = Math.min(0.75, Math.max(0.25, progresso));
-  const pt = pontoNaAresta(origem, destino, inicio + (fim - inicio) * p);
-  const dx = Math.abs(destino.x - origem.x);
-  const dy = Math.abs(destino.y - origem.y);
-  if (dy < 1) return { x: pt.x, y: pt.y - origem.altura / 2 - 4, ancora: "middle" };
-  if (dx > dy) return { x: pt.x, y: pt.y - 7, ancora: "middle" };
-  const esquerda = pt.x > VIEWBOX.largura * 0.7;
-  return { x: pt.x + (esquerda ? -9 : 9), y: pt.y + 3, ancora: esquerda ? "end" : "start" };
 }
 
 /** Chaves das arestas já percorridas antes do passo `indice`. */

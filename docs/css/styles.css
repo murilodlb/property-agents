@@ -1767,10 +1767,9 @@ h2 {
 }
 
 /* ---------- Task 11: Arena dos agentes ----------
-   Semelhança: cada arquitetura tem uma cor fixa (borda dos cartões, colunas, nós, pontos).
-   Destino comum: as três colunas obedecem a um único relógio.
-   Continuidade: arestas percorridas ficam mais claras; a linha do tempo marca o fim de cada uma.
-   Ponto focal: só o par de nós ativo e o pulso ficam em opacidade total. */
+   Semelhança: cada arquitetura tem uma cor fixa (borda dos cartões, colunas do registro, pontos).
+   Cartões, gráficos, seletor de perguntas, registro textual e linha do tempo; o palco do replay
+   está na seção da Task 15. */
 
 .arena-cartoes {
   display: grid;
@@ -2943,6 +2942,18 @@ h2 {
   visibility: hidden;
 }
 
+/* Cabeçalho dos números do placar: só no celular (no desktop cada número tem seu rótulo). */
+.placar-rotulos {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) 3.3em 2.2em 2.4em 3.7em;
+  gap: 0 6px;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
 /* Controles dentro do palco */
 
 /* Dentro do palco a linha do tempo não gruda na base: o palco inteiro cabe na tela. */
@@ -3112,6 +3123,18 @@ h2 {
   position: static;
 }
 
+/* Sem Fullscreen API (ou recusada): o palco cobre a página numa camada fixa. */
+.palco.tela-cheia-simulada {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.palco-em-tela-cheia,
+.palco-em-tela-cheia body {
+  overflow: hidden;
+}
+
 .palco::backdrop {
   background: var(--palco-fundo);
 }
@@ -3175,14 +3198,32 @@ h2 {
     max-height: none;
   }
 
-  .placar {
-    padding: 6px 8px;
+  /* Placar e controles formam uma doca presa à base da tela enquanto o palco está à vista. */
+  .palco-baixo {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin: 0 -8px -10px;
+    padding: 0 8px 8px;
+    background: var(--palco-fundo);
+    border-top: 1px solid var(--borda);
+    border-radius: 0 0 12px 12px;
   }
 
+  .placar {
+    gap: 0;
+    margin-top: 6px;
+    padding: 4px 8px;
+  }
+
+  /* Uma linha de números por arquitetura; os rótulos aparecem só na primeira. */
   .placar-linha {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 8px;
-    padding: 4px 0;
+    grid-template-columns: minmax(0, 1fr) 3.3em 2.2em 2.4em 3.7em;
+    grid-template-areas:
+      "nome tempo modelo ferramentas tokens"
+      "pista pista pista chegada chegada";
+    gap: 0 6px;
+    padding: 3px 0;
   }
 
   .placar-linha + .placar-linha {
@@ -3190,32 +3231,53 @@ h2 {
   }
 
   .placar-nome {
-    font-size: 12.5px;
+    grid-area: nome;
+    align-self: end;
+    overflow: hidden;
+    font-size: 11.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .placar-pista {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    grid-area: pista;
+    height: 12px;
   }
 
-  .placar-numeros {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+  .placar-numeros,
+  .placar-num {
+    display: contents;
+  }
+
+  .num-tempo dd { grid-area: tempo; }
+  .num-modelo dd { grid-area: modelo; }
+  .num-ferramentas dd { grid-area: ferramentas; }
+  .num-tokens dd { grid-area: tokens; }
+
+  .placar-num dd {
+    align-self: end;
+    font-size: 12.5px;
+    text-align: right;
   }
 
   .placar-num dt {
-    font-size: 9.5px;
-  }
-
-  .placar-num dd {
-    font-size: 13px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 
   .placar-chegada {
-    grid-row: 1;
-    grid-column: 2;
-    font-size: 11px;
+    grid-area: chegada;
+    justify-self: end;
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+
+  .placar-rotulos {
+    display: grid;
   }
 
   .linha-tempo .btn,

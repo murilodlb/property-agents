@@ -166,7 +166,7 @@ export function criarSobreposicoes(sobre, sistemas) {
     const idade = quadro.animar ? quadro.t - latencia : Infinity;
     const carimbo = suave(idade / 0.35);
     const escala = 1 + 0.7 * (1 - carimbo);
-    definirEstilo(el, "transform", `translate(${px.x(coluna.x1 - 58).toFixed(1)}px, ${px.y(FAIXAS.ceu + 58).toFixed(1)}px) `
+    definirEstilo(el, "transform", `translate(${px.x(coluna.x1 - 62).toFixed(1)}px, ${px.y(FAIXAS.ceu + 58).toFixed(1)}px) `
       + `translate(-50%, -50%) rotate(-9deg) scale(${escala.toFixed(3)})`);
     definirEstilo(el, "opacity", String(Math.round(suave(idade / 0.2) * Math.max(k.brilho, 0.8) * 100) / 100));
   }
@@ -194,7 +194,7 @@ export function criarSobreposicoes(sobre, sistemas) {
       const entrada = quadro.animar ? suave((quadro.t - quadro.fim - 0.25) / 0.45) : 1;
       definirEstilo(resumo, "opacity", String(Math.round(entrada * 100) / 100));
       definirEstilo(resumo, "transform",
-        `translate(${px.x(quadro.layout.largura / 2).toFixed(1)}px, ${(px.y(FAIXAS.chao - 44) + (1 - entrada) * 10).toFixed(1)}px) translate(-50%, -100%)`);
+        `translate(${px.x(quadro.layout.largura / 2).toFixed(1)}px, ${(px.y(quadro.layout.altura - 8) + (1 - entrada) * 10).toFixed(1)}px) translate(-50%, -100%)`);
     }
   }
 

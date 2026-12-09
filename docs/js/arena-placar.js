@@ -28,7 +28,9 @@ export function criarPlacar(sistemas) {
       chegada);
     return { id: s.id, el, valores, preenchido, cabeca, meta, chegada, ultimo: {} };
   });
-  const el = h("div", { class: "placar", role: "group", "aria-label": "Placar ao vivo" }, ...linhas.map((l) => l.el));
+  const rotulos = h("div", { class: "placar-rotulos", "aria-hidden": "true" },
+    h("span", {}), h("span", {}, "Tempo"), h("span", {}, "Mod."), h("span", {}, "Ferr."), h("span", {}, "Tokens"));
+  const el = h("div", { class: "placar", role: "group", "aria-label": "Placar ao vivo" }, rotulos, ...linhas.map((l) => l.el));
 
   let execucoes = null;
   let duracaoMax = 1;

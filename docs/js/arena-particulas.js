@@ -171,7 +171,7 @@ export function criarLuz(canvas) {
     ctx.globalAlpha = base;
   }
 
-  function mensagem(nos, passo, progresso, cor, semMovimento) {
+  function mensagem(nos, passo, progresso, cor, semMovimento, parado) {
     const { forma: nome } = estiloDaMensagem(passo);
     const curva = curvaDaAresta(nos[passo.de], nos[passo.para]);
     const base = ctx.globalAlpha;
@@ -182,9 +182,12 @@ export function criarLuz(canvas) {
     tracarCurva(curva);
     ctx.stroke();
     ctx.globalAlpha = base;
-    if (semMovimento) {
+    // Parado (ou sem movimento), a seta na chegada diz de quem para quem.
+    if (semMovimento || parado) {
       const fim = pontoNaCurva(curva, 1);
       desenharForma("seta", fim.x, fim.y, fim.angulo, 1.35, cor);
+    }
+    if (semMovimento) {
       const meio = pontoNaCurva(curva, 0.5);
       desenharForma(nome, meio.x, meio.y, meio.angulo, 1.3, cor);
       return;
@@ -273,7 +276,7 @@ export function criarLuz(canvas) {
       const { indice, progresso, concluido } = k.estado;
       const passo = k.execucao.passos[indice];
       if (!concluido && passo.de !== passo.para && nos[passo.de] && nos[passo.para]) {
-        mensagem(nos, passo, progresso, corDe(estiloDaMensagem(passo).cor, k.id), quadro.semMovimento);
+        mensagem(nos, passo, progresso, corDe(estiloDaMensagem(passo).cor, k.id), quadro.semMovimento, !quadro.animar);
       }
       if (quadro.animar) impactos(nos, k.execucao, quadro.t, k.id);
     }

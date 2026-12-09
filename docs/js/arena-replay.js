@@ -8,7 +8,7 @@ import { criarPalco } from "./arena-palco.js";
 import { criarPlacar } from "./arena-placar.js";
 import { criarRegistro } from "./arena-registro.js";
 import { NOMES_VEREDITO } from "./arena-baloes.js";
-import { alternarTelaCheia, criarControles, elementoEmTelaCheia } from "./arena-controles.js";
+import { criarControles, criarTelaCheia } from "./arena-controles.js";
 import { LEGENDA_MENSAGENS, caminhoDaForma, formaVazada } from "./arena-glifos.js";
 import { aoMudarMovimento, h, reduzMovimento } from "./dom.js";
 
@@ -89,7 +89,7 @@ export function criarReplay(container, benchmark, deps) {
       desenhar("arraste");
     },
     pausar: () => pausar(),
-    telaCheia: () => alternarTelaCheia(raiz),
+    telaCheia: () => telaCheia.alternar(),
   });
   const seletor = criarSeletor(benchmark, (p) => escolher(p, true));
   const compacto = h("select", {
@@ -106,7 +106,7 @@ export function criarReplay(container, benchmark, deps) {
       + "setas mudam de passo, F alterna a tela cheia. O registro abaixo traz o mesmo conteúdo em texto.",
   },
   h("div", { class: "palco-cabeca" }, h("p", { class: "palco-enunciado" }, categoria, texto), compacto),
-  palco.el, placar.el, controles.el,
+  palco.el, h("div", { class: "palco-baixo" }, placar.el, controles.el),
   h("div", { class: "palco-rodape" },
     criarLegenda(),
     h("p", { class: "palco-dica" }, "Clique numa arquitetura para fixar o foco nela; clique de novo para soltar."),
@@ -222,16 +222,10 @@ export function criarReplay(container, benchmark, deps) {
       pular((e.key === "ArrowRight" ? proximaFronteira : fronteiraAnterior)(execucoes(), relogio.t));
     } else if ((e.key === "f" || e.key === "F") && !campo) {
       e.preventDefault();
-      alternarTelaCheia(raiz);
+      telaCheia.alternar();
     }
   });
-  const aoTelaCheia = () => {
-    const ativa = elementoEmTelaCheia() === raiz;
-    raiz.classList.toggle("em-tela-cheia", ativa);
-    controles.atualizarTelaCheia(ativa);
-  };
-  document.addEventListener("fullscreenchange", aoTelaCheia);
-  document.addEventListener("webkitfullscreenchange", aoTelaCheia);
+  const telaCheia = criarTelaCheia(raiz, (ativa) => controles.atualizarTelaCheia(ativa));
 
   palco.aoMudar(() => {
     if (pergunta) pedirQuadro();

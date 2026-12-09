@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import * as geo from "../../docs/js/arena-palco-geo.js";
 import * as calc from "../../docs/js/arena-palco-calc.js";
 import { contadoresEm, estadoEm } from "../../docs/js/replay.js";
+import { arestasPercorridas, chaveAresta } from "../../docs/js/arena-calc.js";
 
 const benchmark = JSON.parse(readFileSync(new URL("../../docs/data/benchmark.json", import.meta.url)));
 const { sistemas, perguntas } = benchmark;
@@ -139,6 +140,18 @@ test("usosDasArestas: conta chegadas por aresta dirigida; no fim bate com os pas
         const est = estadoEm(e, t);
         assert.equal(soma, est.concluido ? e.passos.length : est.indice);
         antes = soma;
+      }
+    }
+  }
+});
+
+test("usosDasArestas acende as mesmas arestas que arestasPercorridas (fonte da verdade)", () => {
+  for (const p of perguntas) {
+    for (const e of Object.values(p.execucoes)) {
+      for (let t = 0; t <= e.latencia + 0.5; t += e.latencia / 23) {
+        const { indice, concluido } = estadoEm(e, t);
+        const acesas = new Set([...calc.usosDasArestas(e, t).keys()].map((k) => chaveAresta(...k.split(">"))));
+        assert.deepEqual([...acesas].sort(), [...arestasPercorridas(e.passos, concluido ? e.passos.length : indice)].sort());
       }
     }
   }
