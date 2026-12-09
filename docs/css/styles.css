@@ -3595,7 +3595,8 @@ h2 {
 }
 
 .custo-segmento {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   width: var(--largura);
   height: 100%;
 }

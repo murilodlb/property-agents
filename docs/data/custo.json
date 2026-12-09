@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-09T21:42:23Z",
+  "gerado_em": "2026-12-09T21:47:05Z",
   "fonte": "https://platform.claude.com/docs/en/about-claude/pricing",
   "consultado_em": "2026-12-09",
   "moeda": "USD",
@@ -12,50 +12,50 @@
   ],
   "periodo": {
     "inicio": "2026-12-09T18:11:14Z",
-    "fim": "2026-12-09T21:42:21Z"
+    "fim": "2026-12-09T21:47:04Z"
   },
-  "transcricoes": 35,
-  "chamadas_subagente": 34,
-  "compactacoes": 4,
+  "transcricoes": 36,
+  "chamadas_subagente": 35,
+  "compactacoes": 6,
   "modelos_sem_preco": [],
   "totais": {
-    "requisicoes": 1200,
-    "entrada": 2514,
-    "cache_escrita_5m": 4200121,
-    "cache_escrita_1h": 614704,
-    "cache_leitura": 198545309,
-    "saida": 1202574,
+    "requisicoes": 1221,
+    "entrada": 2556,
+    "cache_escrita_5m": 4332592,
+    "cache_escrita_1h": 794431,
+    "cache_leitura": 202473649,
+    "saida": 1228094,
     "requisicoes_cache_sem_detalhe": 0,
     "requisicoes_faixa_longa": 0,
     "custo": {
-      "entrada": 0.010283,
-      "cache_escrita_5m": 15.412091,
-      "cache_escrita_1h": 9.835264,
-      "cache_leitura": 36.945993,
-      "saida": 24.78117,
-      "total": 86.984801
+      "entrada": 0.010487,
+      "cache_escrita_5m": 15.775288,
+      "cache_escrita_1h": 12.710896,
+      "cache_leitura": 37.68548,
+      "saida": 25.37965,
+      "total": 91.561802
     },
-    "tokens": 204565222
+    "tokens": 208831322
   },
   "por_modelo": {
     "claude-fable-5-2": {
-      "requisicoes": 149,
-      "entrada": 394,
+      "requisicoes": 157,
+      "entrada": 410,
       "cache_escrita_5m": 0,
-      "cache_escrita_1h": 614704,
-      "cache_leitura": 36326452,
-      "saida": 190618,
+      "cache_escrita_1h": 794431,
+      "cache_leitura": 38440319,
+      "saida": 198492,
       "requisicoes_cache_sem_detalhe": 0,
       "requisicoes_faixa_longa": 0,
       "custo": {
-        "entrada": 0.003152,
+        "entrada": 0.00328,
         "cache_escrita_5m": 0.0,
-        "cache_escrita_1h": 9.835264,
-        "cache_leitura": 7.26529,
-        "saida": 7.62472,
-        "total": 24.728426
+        "cache_escrita_1h": 12.710896,
+        "cache_leitura": 7.688064,
+        "saida": 7.93968,
+        "total": 28.34192
       },
-      "tokens": 37132168
+      "tokens": 39433652
     },
     "claude-haiku-5-5": {
       "requisicoes": 17,
@@ -77,42 +77,42 @@
       "tokens": 1233059
     },
     "claude-opus-5-5": {
-      "requisicoes": 738,
-      "entrada": 1478,
-      "cache_escrita_5m": 2087614,
+      "requisicoes": 744,
+      "entrada": 1490,
+      "cache_escrita_5m": 2100422,
       "cache_escrita_1h": 0,
-      "cache_leitura": 135566138,
-      "saida": 719859,
+      "cache_leitura": 136918801,
+      "saida": 730565,
       "requisicoes_cache_sem_detalhe": 0,
       "requisicoes_faixa_longa": 0,
       "custo": {
-        "entrada": 0.005912,
-        "cache_escrita_5m": 10.43807,
+        "entrada": 0.00596,
+        "cache_escrita_5m": 10.50211,
         "cache_escrita_1h": 0.0,
-        "cache_leitura": 27.113228,
-        "saida": 14.39718,
-        "total": 51.95439
+        "cache_leitura": 27.38376,
+        "saida": 14.6113,
+        "total": 52.50313
       },
-      "tokens": 138375089
+      "tokens": 139751278
     },
     "claude-sonnet-5-5": {
-      "requisicoes": 296,
-      "entrada": 608,
-      "cache_escrita_5m": 1983140,
+      "requisicoes": 303,
+      "entrada": 622,
+      "cache_escrita_5m": 2102803,
       "cache_escrita_1h": 0,
-      "cache_leitura": 25566082,
-      "saida": 275076,
+      "cache_leitura": 26027892,
+      "saida": 282016,
       "requisicoes_cache_sem_detalhe": 0,
       "requisicoes_faixa_longa": 0,
       "custo": {
-        "entrada": 0.001216,
-        "cache_escrita_5m": 4.95785,
+        "entrada": 0.001244,
+        "cache_escrita_5m": 5.257007,
         "cache_escrita_1h": 0.0,
-        "cache_leitura": 2.556608,
-        "saida": 2.75076,
-        "total": 10.266434
+        "cache_leitura": 2.602789,
+        "saida": 2.82016,
+        "total": 10.681201
       },
-      "tokens": 27824906
+      "tokens": 28413333
     }
   },
   "precos": {

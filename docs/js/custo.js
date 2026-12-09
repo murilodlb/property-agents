@@ -91,7 +91,8 @@ function criarMetodo(dados) {
       h("a", { href: dados.fonte, rel: "noopener" }, "página oficial de preços da Anthropic"),
       ". Não considera assinatura, descontos ou outro contrato sob o qual o trabalho possa ter sido feito, "
         + "nem ferramentas de servidor, como buscas na web. Cada requisição paga a sua faixa de preço; "
-        + "a escrita de cache de 5 min e a de 1 h têm preços próprios."),
+        + "a escrita de cache de 5 min e a de 1 h têm preços próprios. "
+        + "Os valores por modelo são arredondados de modo que os centavos somem o total."),
     h("p", {},
       `Retrato de ${formatarInstante(dados.gerado_em)}`
         + ` (horário do RN), a partir de ${formatarTokens(dados.transcricoes)} transcrições do Claude Code; `
