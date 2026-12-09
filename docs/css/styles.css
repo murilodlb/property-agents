@@ -1,0 +1,740 @@
+/* Imóveis RN ao Sol — tema escuro único.
+   Princípios de Gestalt aplicados:
+   - figura-fundo: mapa base escurecido e dessaturado; só os dados têm cor;
+   - semelhança: a escala de P/VP e o amarelo do Sol/seleção significam sempre a mesma coisa;
+   - região comum e proximidade: cada grupo de controles vive num painel próprio;
+   - continuidade: a escala de P/VP é um gradiente contínuo;
+   - ponto focal: o amarelo é reservado ao Sol e ao imóvel selecionado. */
+
+:root {
+  --fundo: #0e1116;
+  --painel: rgba(22, 27, 34, 0.92);
+  --borda: #2b323c;
+  --texto: #e6e9ee;
+  --texto-suave: #9aa4b2;
+  --destaque: #f2c14e;
+
+  /* Escala divergente de P/VP (segura para daltonismo). */
+  --pvp-muito-abaixo: #1b9e9a; /* ≤ 0,6 */
+  --pvp-abaixo: #7fcdbb; /* 0,8 */
+  --pvp-media: #d9d9d9; /* 1,0 */
+  --pvp-acima: #fdae61; /* 1,3 */
+  --pvp-muito-acima: #e8601c; /* ≥ 1,6 */
+  --pvp-sem-dado: #5c6570;
+  --escala-pvp: linear-gradient(
+    90deg,
+    var(--pvp-muito-abaixo) 0%,
+    var(--pvp-abaixo) 20%,
+    var(--pvp-media) 40%,
+    var(--pvp-acima) 70%,
+    var(--pvp-muito-acima) 100%
+  );
+
+  /* Cores fixas por arquitetura de agente. */
+  --arq-unico: #6aa5ff;
+  --arq-verificador: #c58af9;
+  --arq-supervisor: #5fd38d;
+
+  --raio: 10px;
+  --respiro: 16px;
+  --altura-topo: 56px;
+  --sombra: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 15px/1.5 var(--fonte);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+}
+
+h2 {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Cabeçalho ---------- */
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--altura-topo);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--respiro);
+  padding: 0 var(--respiro);
+  background: var(--fundo);
+  border-bottom: 1px solid var(--borda);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+/* O Sol da marca: o único amarelo fora da seleção e do simulador. */
+.marca-sol {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #ffe29a, var(--destaque) 60%);
+  box-shadow: 0 0 0 4px rgba(242, 193, 78, 0.14), 0 0 18px rgba(242, 193, 78, 0.45);
+}
+
+.marca-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.marca-titulo {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.marca-sub {
+  font-size: 12.5px;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topo-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.topo-nav a {
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--texto-suave);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.topo-nav a:hover {
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.topo-repo {
+  border: 1px solid var(--borda);
+}
+
+/* ---------- Seção do mapa ---------- */
+
+/* O mapa ocupa a seção inteira; os painéis flutuam numa grade por cima dele. */
+#mapa-secao {
+  position: relative;
+  height: calc(100vh - var(--altura-topo));
+  height: calc(100svh - var(--altura-topo));
+  min-height: 480px;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 360px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--respiro);
+  padding: var(--respiro);
+  overflow: hidden;
+  scroll-margin-top: var(--altura-topo);
+}
+
+#mapa {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--fundo);
+}
+
+.painel {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  padding: var(--respiro);
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.painel-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.painel-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.painel-corpo:not(:empty) {
+  margin-top: 12px;
+}
+
+/* A alça só existe como controle nas gavetas do celular. */
+.alca {
+  display: none;
+}
+
+#filtros {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+}
+
+#legenda {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+}
+
+#ficha {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+  /* Região comum com o destaque: a ficha pertence ao imóvel em amarelo no mapa. */
+  border-top: 3px solid var(--destaque);
+}
+
+#ficha[hidden] {
+  display: none;
+}
+
+#barra-solar {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  justify-self: center;
+  width: min(640px, 100%);
+}
+
+.icone-sol {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--destaque);
+  box-shadow: 0 0 8px rgba(242, 193, 78, 0.6);
+}
+
+#aviso-mapa {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  position: relative;
+  z-index: 3;
+  max-width: 520px;
+  padding: 12px var(--respiro);
+  background: var(--painel);
+  border: 1px solid var(--destaque);
+  border-radius: var(--raio);
+}
+
+#aviso-mapa[hidden] {
+  display: none;
+}
+
+/* Controles do MapLibre no mesmo idioma visual dos painéis. */
+.maplibregl-ctrl-group {
+  background: var(--painel) !important;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio) !important;
+  box-shadow: var(--sombra) !important;
+  backdrop-filter: blur(6px);
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--borda) !important;
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.88);
+}
+
+.maplibregl-ctrl-top-right {
+  top: var(--respiro);
+  right: var(--respiro);
+  transition: right 0.2s ease;
+}
+
+/* Com a ficha aberta, os controles do mapa se afastam para não ficarem embaixo dela. */
+#mapa-secao:has(#ficha:not([hidden])) .maplibregl-ctrl-top-right {
+  right: calc(360px + 2 * var(--respiro));
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(14, 17, 22, 0.7) !important;
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--texto-suave) !important;
+}
+
+.maplibregl-ctrl-bottom-right {
+  display: none;
+}
+
+.maplibregl-ctrl-bottom-left {
+  display: none;
+}
+
+/* Botões de enquadramento (controle próprio do mapa). */
+.ctrl-enquadrar button {
+  width: auto !important;
+  padding: 0 10px;
+  color: var(--texto);
+  font: 600 12px/29px var(--fonte);
+  white-space: nowrap;
+}
+
+.ctrl-enquadrar button:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ---------- Legenda ---------- */
+
+.legenda-escala {
+  margin: 12px 0 0;
+}
+
+.legenda-escala figcaption {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.escala-pvp {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--escala-pvp);
+}
+
+/* Marca da média (P/VP = 1,0) a 40 % da escala 0,6–1,6. */
+.escala-pvp::after {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--texto);
+  border-radius: 1px;
+}
+
+/* "na média" fica numa segunda linha, sob a marca, para não colidir com os extremos. */
+.escala-rotulos {
+  position: relative;
+  height: 34px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--texto-suave);
+}
+
+.escala-rotulos span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.escala-rotulos span:nth-child(1) {
+  left: 0;
+}
+
+.escala-rotulos span:nth-child(2) {
+  top: 15px;
+  left: 40%;
+  transform: translateX(-50%);
+  color: var(--texto);
+}
+
+.escala-rotulos span:nth-child(3) {
+  right: 0;
+}
+
+.legenda-itens {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.legenda-itens li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amostra {
+  flex: none;
+  width: 22px;
+  height: 18px;
+}
+
+/* Três colunas crescentes: a altura codifica o preço por m². */
+.amostra-altura {
+  background:
+    linear-gradient(var(--texto-suave), var(--texto-suave)) 0 100% / 5px 35% no-repeat,
+    linear-gradient(var(--texto-suave), var(--texto-suave)) 8px 100% / 5px 65% no-repeat,
+    linear-gradient(var(--texto-suave), var(--texto-suave)) 16px 100% / 5px 100% no-repeat;
+}
+
+/* Mesma coluna, translúcida: localização aproximada. */
+.amostra-aprox {
+  background:
+    linear-gradient(var(--pvp-media), var(--pvp-media)) 4px 100% / 6px 100% no-repeat,
+    linear-gradient(rgba(217, 217, 217, 0.6), rgba(217, 217, 217, 0.6)) 14px 100% / 6px 100%
+      no-repeat;
+}
+
+/* ---------- Tabela alternativa (sem WebGL) ---------- */
+
+.tabela-alternativa {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 140px var(--respiro) 110px calc(300px + 2 * var(--respiro));
+}
+
+.tabela-alternativa table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.tabela-alternativa th,
+.tabela-alternativa td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+}
+
+.tabela-alternativa th {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.tabela-alternativa td.num {
+  text-align: right;
+}
+
+.tabela-alternativa tbody tr {
+  cursor: pointer;
+}
+
+.tabela-alternativa tbody tr:hover,
+.tabela-alternativa tbody tr:focus-visible {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.chip-pvp {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+/* ---------- Arena e rodapé ---------- */
+
+#arena {
+  padding: 72px var(--respiro);
+  border-top: 1px solid var(--borda);
+  scroll-margin-top: var(--altura-topo);
+}
+
+.arena-conteudo {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.sobretitulo {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+#arena-titulo {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.arena-texto {
+  max-width: 62ch;
+  color: var(--texto-suave);
+}
+
+.rodape {
+  padding: 24px var(--respiro) 40px;
+  border-top: 1px solid var(--borda);
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.rodape p {
+  max-width: 900px;
+  margin: 0 auto 8px;
+}
+
+.rodape strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* ---------- Celular e janelas estreitas ---------- */
+
+@media (max-width: 819.98px) {
+  :root {
+    --respiro: 12px;
+  }
+
+  .marca-sub,
+  .topo-repo {
+    display: none;
+  }
+
+  .marca {
+    gap: 10px;
+  }
+
+  .marca-titulo {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .topo-nav a {
+    padding: 6px 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* Pilha: legenda no topo, área livre do mapa, gavetas, barra solar na largura toda. */
+  #mapa-secao {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  #legenda {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    justify-self: start;
+    width: min(220px, calc(100% - 140px));
+    padding: 8px 10px;
+  }
+
+  #legenda .painel-titulo {
+    display: none;
+  }
+
+  .legenda-escala {
+    margin-top: 0;
+  }
+
+  .legenda-escala figcaption,
+  .legenda-itens {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .escala-rotulos {
+    font-size: 10.5px;
+  }
+
+  .legenda-itens {
+    margin-top: 6px;
+    gap: 4px;
+  }
+
+  .amostra {
+    height: 14px;
+  }
+
+  #aviso-mapa {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #barra-solar {
+    grid-column: 1;
+    grid-row: 4;
+    width: 100%;
+    padding: 10px 12px;
+  }
+
+  /* Gavetas inferiores com alça. */
+  #filtros,
+  .gaveta {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: end;
+    padding: 0;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  #ficha {
+    grid-column: 1;
+    grid-row: 3;
+    z-index: 4;
+  }
+
+  .gaveta .painel-cabeca {
+    position: relative;
+    padding: 14px 12px 10px;
+  }
+
+  .gaveta .alca {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--raio);
+    cursor: pointer;
+  }
+
+  /* O traço da alça: o mesmo gesto em toda gaveta. */
+  .gaveta .alca::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--borda);
+  }
+
+  .gaveta .alca::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -2px;
+    border-left: 2px solid var(--texto-suave);
+    border-top: 2px solid var(--texto-suave);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+
+  .gaveta.aberta .alca::after {
+    margin-top: -6px;
+    transform: rotate(225deg);
+  }
+
+  .gaveta .painel-corpo {
+    display: none;
+    max-height: 50svh;
+    overflow: auto;
+    margin: 0;
+    padding: 0 12px 12px;
+  }
+
+  .gaveta.aberta .painel-corpo {
+    display: block;
+  }
+
+  .maplibregl-ctrl-top-right,
+  #mapa-secao:has(#ficha:not([hidden])) .maplibregl-ctrl-top-right {
+    top: 8px;
+    right: 8px;
+  }
+
+  .maplibregl-ctrl-top-right .maplibregl-ctrl {
+    margin: 0 0 8px;
+  }
+
+  .ctrl-enquadrar button {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .tabela-alternativa {
+    padding: 140px 8px 160px;
+  }
+
+  #arena {
+    padding: 48px var(--respiro);
+  }
+}
