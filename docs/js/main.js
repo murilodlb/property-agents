@@ -7,6 +7,7 @@ import { criarAbaFin } from "./aba-fin.js";
 import { criarTour } from "./tour.js";
 import { criarBarraSolar } from "./barra-solar.js";
 import { criarArena, mostrarErroArena } from "./arena.js";
+import { criarCusto, mostrarErroCusto } from "./custo.js";
 import { definirGaveta } from "./dom.js";
 import { criarTema, temaAtual } from "./tema.js";
 
@@ -176,8 +177,22 @@ async function iniciarArena() {
   }
 }
 
+/** Carrega o custo do desenvolvimento e monta a seção do fim da página; falha isolada. */
+async function iniciarCusto() {
+  const container = document.getElementById("custo-corpo");
+  try {
+    const resposta = await fetch("data/custo.json");
+    if (!resposta.ok) throw new Error(`data/custo.json: HTTP ${resposta.status}`);
+    criarCusto(container, await resposta.json());
+  } catch (erro) {
+    console.error(erro);
+    mostrarErroCusto(container);
+  }
+}
+
 criarTema({ botaoEl: document.getElementById("btn-tema"), emitir });
 iniciarArena();
+iniciarCusto();
 
 iniciar().catch((erro) => {
   console.error(erro);

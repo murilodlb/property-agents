@@ -87,6 +87,15 @@
   --palco-chao: rgba(242, 193, 78, 0.055);
   --balao-fundo: rgba(19, 24, 32, 0.9);
 
+  /* Custo do desenvolvimento: uma cor fixa por família de modelo (validada para daltonismo na
+     ordem Fable, Opus, Sonnet, Haiku) e a tinta das texturas que as distinguem além da cor. */
+  --modelo-fable: #e76624;
+  --modelo-opus: #1fb894;
+  --modelo-sonnet: #4f9bf0;
+  --modelo-haiku: #e86a9e;
+  --modelo-outro: #8b95a3;
+  --textura-tinta: rgba(14, 17, 22, 0.5);
+
   --raio: 10px;
   --respiro: 16px;
   --altura-topo: 56px;
@@ -150,6 +159,13 @@
   --palco-ceu: rgba(70, 50, 20, 0.045);
   --palco-chao: rgba(176, 116, 0, 0.07);
   --balao-fundo: rgba(255, 255, 255, 0.94);
+
+  --modelo-fable: #d4561c;
+  --modelo-opus: #00876b;
+  --modelo-sonnet: #2370cd;
+  --modelo-haiku: #c93a78;
+  --modelo-outro: #7d8590;
+  --textura-tinta: rgba(255, 255, 255, 0.6);
 }
 
 /* Troca de tema suave nas superfícies (≈ 200 ms); o texto herda a transição do painel. */
@@ -165,6 +181,11 @@ body,
 .palco,
 .palco-cena,
 .placar,
+#custo,
+.custo-total,
+.custo-modelo,
+.custo-figura,
+.custo-detalhes,
 .rodape {
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -182,6 +203,11 @@ body,
   .palco,
   .palco-cena,
   .placar,
+  #custo,
+  .custo-total,
+  .custo-modelo,
+  .custo-figura,
+  .custo-detalhes,
   .rodape {
     transition: none;
   }
@@ -934,9 +960,10 @@ h2 {
 }
 
 /* Celular estreito: o botão de tema precisa de espaço; o link "Mapa" sai, pois a marca já leva
-   ao mapa. */
+   ao mapa, e o "Custo" também (a seção fica logo depois da Arena, no fim da página). */
 @media (max-width: 479.98px) {
-  .topo-nav a[href="#mapa-secao"] {
+  .topo-nav a[href="#mapa-secao"],
+  .topo-nav .topo-custo {
     display: none;
   }
 }
@@ -3291,5 +3318,445 @@ h2 {
 
   .palco-dica {
     display: none;
+  }
+}
+
+/* ---------- Task 16: custo do desenvolvimento ----------
+   Hierarquia: o custo total é o ponto focal; os números de apoio ficam ao lado, menores
+   (proximidade). Semelhança: cada família de modelo tem cor e textura fixas, iguais nos cartões,
+   na legenda e nas barras. As duas composições usam as mesmas linhas na mesma ordem, lado a
+   lado, para que a diferença entre tokens e custo salte aos olhos. */
+
+#custo {
+  padding: 72px var(--respiro) 56px;
+  border-top: 1px solid var(--borda);
+  scroll-margin-top: var(--altura-topo);
+}
+
+.custo-conteudo {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+#custo-titulo {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.custo-texto {
+  max-width: 62ch;
+  color: var(--texto-suave);
+}
+
+/* Cor e textura por família: liso, listras a 45°, listras a 135°, pontos. */
+[data-familia] {
+  --cor-modelo: var(--modelo-outro);
+  --textura-modelo: repeating-linear-gradient(0deg, transparent 0 3px, var(--textura-tinta) 3px 4.5px);
+}
+
+[data-familia="fable"] {
+  --cor-modelo: var(--modelo-fable);
+  --textura-modelo: none;
+}
+
+[data-familia="opus"] {
+  --cor-modelo: var(--modelo-opus);
+  --textura-modelo: repeating-linear-gradient(45deg, transparent 0 3px, var(--textura-tinta) 3px 4.5px);
+}
+
+[data-familia="sonnet"] {
+  --cor-modelo: var(--modelo-sonnet);
+  --textura-modelo: repeating-linear-gradient(135deg, transparent 0 3px, var(--textura-tinta) 3px 4.5px);
+}
+
+[data-familia="haiku"] {
+  --cor-modelo: var(--modelo-haiku);
+  --textura-modelo: radial-gradient(circle, var(--textura-tinta) 1.1px, transparent 1.6px) 0 0 / 4.5px 4.5px;
+}
+
+.custo-amostra,
+.custo-segmento,
+.custo-modelo::before {
+  background: var(--textura-modelo), var(--cor-modelo);
+}
+
+.custo-amostra {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+/* Destaques */
+.custo-destaques {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr);
+  gap: var(--respiro);
+  margin-top: 28px;
+}
+
+.custo-total,
+.custo-modelo,
+.custo-figura,
+.custo-detalhes {
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.custo-total {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 20px;
+  box-shadow: var(--sombra);
+}
+
+.custo-total p {
+  margin: 0;
+}
+
+.custo-total-rotulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.custo-total-valor {
+  font-size: clamp(36px, 5vw, 48px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.custo-total-nota {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.custo-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: 14px 20px;
+  margin: 0;
+  padding: 8px 4px;
+}
+
+/* O período (o último) ocupa duas colunas: a faixa de horário cabe numa linha. */
+.custo-numero:last-child {
+  grid-column: span 2;
+}
+
+.custo-numero dt {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.custo-numero dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.custo-numero-valor {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.custo-numero-detalhe {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+/* Modelos */
+.custo-modelos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--respiro);
+  margin: var(--respiro) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.custo-modelo {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 16px 14px;
+}
+
+.custo-modelo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+}
+
+.custo-modelo p {
+  margin: 0;
+}
+
+.custo-modelo-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.custo-modelo .custo-modelo-custo {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.custo-modelo-detalhe {
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.custo-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 28px 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.custo-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Composições */
+.custo-composicoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--respiro);
+}
+
+.custo-figura {
+  margin: 0;
+  padding: 14px 16px 12px;
+  min-width: 0;
+}
+
+.custo-figura figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 12px;
+}
+
+.custo-figura-titulo {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.custo-figura-resumo {
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.custo-barras {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.custo-barra {
+  display: grid;
+  grid-template-columns: 11.5em minmax(0, 1fr) 8.5em;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.custo-barra-rotulo {
+  color: var(--texto-suave);
+}
+
+.custo-trilho {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  transform-origin: left center;
+}
+
+.custo-segmento {
+  flex: none;
+  width: var(--largura);
+  height: 100%;
+}
+
+.custo-segmento:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.custo-barra-valor {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--texto-suave);
+}
+
+.custo-barra-valor strong {
+  font-weight: 650;
+  color: var(--texto);
+}
+
+/* As barras crescem uma vez quando a seção aparece; sem a classe (movimento reduzido), estáticas. */
+.custo-animar .custo-trilho {
+  transform: scaleX(0);
+}
+
+.custo-animar.custo-visivel .custo-trilho {
+  transform: none;
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Nota de método */
+.custo-metodo {
+  margin-top: 20px;
+  padding-left: 14px;
+  border-left: 3px solid var(--borda);
+  font-size: 13.5px;
+  color: var(--texto-suave);
+}
+
+.custo-metodo p {
+  max-width: 82ch;
+  margin: 0 0 6px;
+}
+
+.custo-metodo strong,
+.custo-metodo a {
+  color: var(--texto);
+}
+
+.custo-metodo code {
+  font-size: 12.5px;
+}
+
+/* Tabela completa */
+.custo-detalhes {
+  margin-top: 20px;
+}
+
+.custo-detalhes summary {
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.custo-detalhes[open] summary {
+  border-bottom: 1px solid var(--borda);
+}
+
+.custo-tabela-caixa {
+  overflow-x: auto;
+  margin: 12px 16px 0;
+}
+
+.custo-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.custo-tabela caption {
+  padding: 4px 0 8px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.custo-tabela th,
+.custo-tabela td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+}
+
+.custo-tabela th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.custo-tabela thead th {
+  font-size: 12px;
+  color: var(--texto-suave);
+  vertical-align: bottom;
+}
+
+.custo-tabela .num {
+  text-align: right;
+}
+
+.custo-tabela tfoot th,
+.custo-tabela tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+  border-top: 2px solid var(--borda-controle);
+}
+
+.custo-tabela-nota {
+  margin: 12px 16px 16px;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.custo-erro {
+  margin-top: 20px;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 819.98px) {
+  #custo {
+    padding: 48px var(--respiro) 40px;
+  }
+
+  .custo-destaques,
+  .custo-composicoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .custo-numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 4px 0;
+  }
+
+  .custo-modelos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .custo-modelo {
+    padding: 14px 12px 12px;
+  }
+
+  .custo-modelo .custo-modelo-custo {
+    font-size: 20px;
+  }
+
+  /* Rótulo e valor na mesma linha; a barra embaixo, na largura toda. */
+  .custo-barra {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .custo-trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

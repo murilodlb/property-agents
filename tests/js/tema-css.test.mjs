@@ -79,6 +79,17 @@ const PARES = [
   ["--veredito-ok", "--palco-fundo", GRAFICO],
   ["--veredito-erro", "--palco-fundo", GRAFICO],
   ["--texto", "--palco-fundo", GRAFICO],
+  // Custo do desenvolvimento: barras, amostras e faixas dos cartões por família de modelo.
+  ["--modelo-fable", "--painel", GRAFICO],
+  ["--modelo-opus", "--painel", GRAFICO],
+  ["--modelo-sonnet", "--painel", GRAFICO],
+  ["--modelo-haiku", "--painel", GRAFICO],
+  ["--modelo-outro", "--painel", GRAFICO],
+  ["--modelo-fable", "--fundo", GRAFICO],
+  ["--modelo-opus", "--fundo", GRAFICO],
+  ["--modelo-sonnet", "--fundo", GRAFICO],
+  ["--modelo-haiku", "--fundo", GRAFICO],
+  ["--modelo-outro", "--fundo", GRAFICO],
 ];
 
 for (const [nomeTema, t] of Object.entries(temas)) {
