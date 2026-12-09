@@ -58,6 +58,13 @@ const EXPR_COR_PVP = [
 
 const colecao = (features) => ({ type: "FeatureCollection", features });
 
+// Marcador circular sob cada coluna, em todos os zooms: lê como ponto na vista regional e fica
+// discreto quando as colunas de 90 m já são legíveis (zoom 13+).
+const RAIO_CIRCULO = ["interpolate", ["linear"], ["zoom"], 6, 3, 10, 6, 13, 6.5, 16, 7.5];
+const OPACIDADE_BASE_CIRCULO = ["case", ["==", ["get", "aprox"], 1], OPACIDADE.aprox, OPACIDADE.rua];
+/** Opacidade do círculo: `base` (expressão por imóvel) até o zoom 12, 40% dela a partir do 14. */
+const opacidadeCirculo = (base) => ["interpolate", ["linear"], ["zoom"], 12, base, 14, ["*", base, 0.4]];
+
 /** Escurece e dessaturar o mapa base para que só os dados tenham cor (figura-fundo). */
 function harmonizarBase(map) {
   for (const camada of map.getStyle().layers) {
@@ -112,11 +119,10 @@ function adicionarCamadasImoveis(map) {
     id: "imoveis-circulos",
     type: "circle",
     source: "imoveis-pontos",
-    maxzoom: 10.5,
     paint: {
       "circle-color": EXPR_COR_PVP,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 10.5, 6],
-      "circle-opacity": ["case", ["==", ["get", "aprox"], 1], OPACIDADE.aprox, OPACIDADE.rua],
+      "circle-radius": RAIO_CIRCULO,
+      "circle-opacity": opacidadeCirculo(OPACIDADE_BASE_CIRCULO),
       "circle-stroke-color": COR_FUNDO,
       "circle-stroke-width": 0.75,
     },
@@ -376,11 +382,10 @@ export async function criarMapa(container) {
       map.setPaintProperty("imoveis-colunas", "fill-extrusion-opacity", OPACIDADE.rua * fator);
       map.setPaintProperty("imoveis-colunas-aprox", "fill-extrusion-opacity", OPACIDADE.aprox * fator);
       const eh = ["==", ["get", "id"], id];
-      const baseCirculo = ["case", ["==", ["get", "aprox"], 1], OPACIDADE.aprox, OPACIDADE.rua];
       map.setPaintProperty(
         "imoveis-circulos",
         "circle-opacity",
-        imovel ? ["case", eh, 1, OPACIDADE.esmaecida] : baseCirculo,
+        opacidadeCirculo(imovel ? ["case", eh, 1, OPACIDADE.esmaecida] : OPACIDADE_BASE_CIRCULO),
       );
       map.setPaintProperty("imoveis-circulos", "circle-stroke-color", ["case", eh, COR_DESTAQUE, COR_FUNDO]);
       map.setPaintProperty("imoveis-circulos", "circle-stroke-width", ["case", eh, 2.5, 0.75]);
