@@ -73,3 +73,27 @@ test("imóveis sem coordenadas ficam de fora", () => {
   assert.ok(r.has("e1"));
   assert.ok(!r.has("e2"));
 });
+
+test("precisão cidade: agrupa pela cidade, mesmo com bairros diferentes", () => {
+  const lista = [
+    imovel("c1", { precisao_geo: "cidade", bairro: "Centro", lat: -6.2, lon: -35.6 }),
+    imovel("c2", { precisao_geo: "cidade", bairro: "Alecrim", lat: -6.2, lon: -35.6 }),
+    imovel("c3", { precisao_geo: "cidade", cidade: "Macaíba", bairro: "Centro", lat: -5.86, lon: -35.35 }),
+  ];
+  const r = posicoesVisuais(lista, 130);
+  // c1 e c2 formam um grupo: espalhados ~130 m entre si em torno do centro comum.
+  const d = distanciaM(r.get("c1"), r.get("c2"));
+  assert.ok(Math.abs(d - 130) < 1, `distância ${d}`);
+  // c3 está sozinho na sua cidade e mantém a posição.
+  assert.deepEqual(r.get("c3"), { lat: -5.86, lon: -35.35 });
+});
+
+test("precisão rua: títulos diferentes no mesmo bairro ficam separados, na própria posição", () => {
+  const lista = [
+    imovel("u1", { precisao_geo: "rua", titulo: "Rua A, 10", lat: -5.8801, lon: -35.1702 }),
+    imovel("u2", { precisao_geo: "rua", titulo: "Rua B, 20", lat: -5.8811, lon: -35.1712 }),
+  ];
+  const r = posicoesVisuais(lista);
+  assert.deepEqual(r.get("u1"), { lat: -5.8801, lon: -35.1702 });
+  assert.deepEqual(r.get("u2"), { lat: -5.8811, lon: -35.1712 });
+});

@@ -127,3 +127,21 @@ test("circuloNoChao: anel fechado com todos os pontos a raioM do centro", () => 
     perto(Math.hypot(dE, dN), 260, 1e-6);
   }
 });
+
+test("posicaoDaLuz: convenção verificada no navegador — Sol a leste (azimute 90) dá ângulo azimutal 90", () => {
+  assert.equal(sv.posicaoDaLuz({ azimute: 90, elevacao: 30 })[1], 90);
+});
+
+test("pontoNoCeu coincide com o ponto de pontosDoArco do mesmo instante", async () => {
+  const { dataNoRN, pontosDoArco, posicaoSolar } = await import("../../docs/js/sol.js");
+  const [dataISO, lat, lon, raio] = ["2026-12-21", -5.81, -35.21, 260];
+  const arco = pontosDoArco(dataISO, lat, lon, raio);
+  assert.ok(arco.length > 10);
+  for (const ponto of [arco[0], arco[Math.floor(arco.length / 2)], arco.at(-1)]) {
+    const pos = posicaoSolar(dataNoRN(dataISO, ponto.minutos), lat, lon);
+    const p = sv.pontoNoCeu(lat, lon, pos, raio);
+    perto(p.lat, ponto.lat, 1e-12, "lat");
+    perto(p.lon, ponto.lon, 1e-12, "lon");
+    perto(p.alturaM, ponto.alturaM, 1e-9, "altura");
+  }
+});
