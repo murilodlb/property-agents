@@ -5,6 +5,7 @@ import { criarAbaSol } from "./aba-sol.js";
 import { criarAbaFin } from "./aba-fin.js";
 import { criarTour } from "./tour.js";
 import { criarBarraSolar } from "./barra-solar.js";
+import { criarArena, mostrarErroArena } from "./arena.js";
 
 /** Hoje no fuso fixo do RN (UTC−3), como "AAAA-MM-DD". */
 function hojeNoRN() {
@@ -138,6 +139,22 @@ async function iniciar() {
   mapa.map?.on("moveend", () => estado.selecionado || barraSolar.recalcular());
   barraSolar.recalcular();
 }
+
+/** Carrega o benchmark e monta a Arena; uma falha aqui não afeta o mapa. */
+async function iniciarArena() {
+  const container = document.getElementById("arena-corpo");
+  try {
+    const resposta = await fetch("data/benchmark.json");
+    if (!resposta.ok) throw new Error(`data/benchmark.json: HTTP ${resposta.status}`);
+    estado.benchmark = await resposta.json();
+    criarArena(container, estado.benchmark, { estado, emitir });
+  } catch (erro) {
+    console.error(erro);
+    mostrarErroArena(container);
+  }
+}
+
+iniciarArena();
 
 iniciar().catch((erro) => {
   console.error(erro);
