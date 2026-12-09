@@ -3,6 +3,7 @@
 import { emitir, estado } from "./main.js";
 import { posicoesVisuais } from "./layout.js";
 import { pegadaQuadrada } from "./sol.js";
+import { criarCamadasSol } from "./mapa-sol.js";
 
 const ESTILOS = [
   "https://tiles.openfreemap.org/styles/dark",
@@ -255,6 +256,7 @@ function modoAlternativo(container) {
     enquadrar: nada,
     aplicarSol: nada,
     mostrarVolume: nada,
+    posicaoDe: (im) => ({ lat: im.lat, lon: im.lon }),
     tour: () => nada,
   };
 }
@@ -288,6 +290,7 @@ export async function criarMapa(container) {
   };
   const posicaoDe = (im) => posicoes().get(im.id) ?? { lat: im.lat, lon: im.lon };
   const p95 = () => estado.meta?.estatisticas?.preco_m2_p95 ?? 1;
+  const camadasSol = criarCamadasSol(map, container, posicaoDe);
 
   const mover = (opcoes) => (reduzirMovimento() ? map.jumpTo(opcoes) : map.flyTo(opcoes));
 
@@ -385,17 +388,22 @@ export async function criarMapa(container) {
     /** Voa até o imóvel (salto direto com prefers-reduced-motion). */
     voarPara(imovel) {
       const pos = posicaoDe(imovel);
-      mover({ center: [pos.lon, pos.lat], zoom: 16.5, pitch: 62, duration: 2200 });
+      // Enquadra o volume, a sombra e o arco solar de 260 m (Task 9) na área livre entre os painéis.
+      const offset = container.clientWidth >= 820 ? [-30, -40] : [0, -50];
+      mover({ center: [pos.lon, pos.lat], zoom: 16.4, pitch: 48, offset, duration: 2200 });
     },
 
     /** Enquadra "natal" (vista inicial) ou "rn" (estado inteiro). */
     enquadrar,
 
-    /** Implementado na Task 9 (luz e sombras conforme a posição do Sol). Sem efeito por ora. */
-    aplicarSol() {},
+    /** Luz do mapa e tinta do céu para a posição do Sol (`{ azimute, elevacao }`). */
+    aplicarSol: camadasSol.aplicarSol,
 
-    /** Implementado na Task 9 (volume do prédio, sombra e arco solar). Sem efeito por ora. */
-    mostrarVolume() {},
+    /** Volume em escala real, sombra, arco e Sol do imóvel; `imovel = null` limpa. */
+    mostrarVolume: camadasSol.mostrarVolume,
+
+    /** Posição de exibição ({ lat, lon }) do imóvel, a mesma das colunas. */
+    posicaoDe,
 
     /** Implementado na Task 10 (tour guiado); devolve a função de cancelar. Sem efeito por ora. */
     tour() {

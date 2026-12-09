@@ -1060,3 +1060,383 @@ h2 {
     margin-right: 34px;
   }
 }
+
+/* ---------- Task 9: simulador solar ----------
+   Destino comum: Sol, luz, céu, sombra e agulha da rosa mudam juntos com o horário. */
+
+/* Tinta do céu sobre o mapa, abaixo dos painéis. */
+.ceu {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceu {
+    transition: none;
+  }
+}
+
+#barra-solar {
+  width: min(720px, 100%);
+}
+
+.sb-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sb-linha + .sb-linha {
+  margin-top: 10px;
+}
+
+.sb-linha-data {
+  flex-wrap: wrap;
+}
+
+#sb-data {
+  padding: 4px 8px;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  color-scheme: dark;
+}
+
+.sb-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-atalho {
+  padding: 4px 10px;
+  color: var(--texto-suave);
+  background: none;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.sb-atalho:hover {
+  color: var(--texto);
+}
+
+.sb-atalho[aria-pressed="true"] {
+  color: var(--fundo);
+  background: var(--destaque);
+  border-color: var(--destaque);
+}
+
+/* Botão reproduzir/pausar: triângulo ou duas barras em CSS. */
+.sb-play {
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: rgba(242, 193, 78, 0.12);
+  border: 1px solid var(--destaque);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.sb-play::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -7px 0 0 -4px;
+  border-left: 12px solid var(--destaque);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+
+.sb-play[data-estado="pausar"]::before {
+  width: 10px;
+  height: 12px;
+  margin: -6px 0 0 -5px;
+  border: 0;
+  border-left: 3px solid var(--destaque);
+  border-right: 3px solid var(--destaque);
+}
+
+.sb-play:disabled {
+  border-color: var(--borda);
+  background: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Trilho do horário: faixa clara entre nascer e pôr; marcas alinhadas ao polegar do range. */
+.sb-trilho {
+  --polegar: 18px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.sb-trilho::before,
+.sb-dia {
+  content: "";
+  position: absolute;
+  top: 25px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.sb-trilho::before {
+  left: 0;
+  right: 0;
+  background: #1a2233;
+  border: 1px solid var(--borda);
+}
+
+.sb-dia {
+  background: linear-gradient(90deg, #ffb36b, #fff3cf 50%, #ffb36b);
+  opacity: 0.85;
+}
+
+.sb-marca {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.sb-marca::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: 1px;
+  height: 18px;
+  background: var(--texto-suave);
+}
+
+.sb-dia[hidden],
+.sb-marca[hidden] {
+  display: none;
+}
+
+#sb-hora {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16px;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#sb-hora::-webkit-slider-runnable-track {
+  height: 24px;
+  background: none;
+}
+
+#sb-hora::-moz-range-track {
+  height: 24px;
+  background: none;
+}
+
+#sb-hora::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--polegar);
+  height: var(--polegar);
+  margin-top: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fff3c4, var(--destaque) 65%);
+  border: 0;
+  box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.25), 0 0 12px rgba(242, 193, 78, 0.7);
+}
+
+#sb-hora::-moz-range-thumb {
+  width: var(--polegar);
+  height: var(--polegar);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fff3c4, var(--destaque) 65%);
+  border: 0;
+  box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.25), 0 0 12px rgba(242, 193, 78, 0.7);
+}
+
+.sb-hora-valor {
+  flex: none;
+  min-width: 3.2em;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.sb-leitura {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.sb-leitura.noite {
+  color: #7d8fb3;
+}
+
+/* Aba Sol da ficha. */
+.sol-data {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.sol-andares {
+  margin-top: 14px;
+}
+
+.sol-andares label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.sol-andares-valor {
+  font-weight: 600;
+}
+
+.sol-andares input {
+  width: 100%;
+  accent-color: var(--destaque);
+}
+
+.sol-andares .ficha-suave {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+.rosa {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+.rosa-svg {
+  display: block;
+  width: min(300px, 100%);
+  height: auto;
+  margin: 0 auto;
+}
+
+.rosa-guia {
+  fill: none;
+  stroke: var(--borda);
+}
+
+.rosa-guia-meio {
+  stroke-dasharray: 2 3;
+}
+
+.rosa-eixo {
+  stroke: var(--borda);
+}
+
+.rosa-petala {
+  fill: rgba(242, 193, 78, 0.3);
+  stroke: var(--destaque);
+  stroke-width: 1.5;
+}
+
+.rosa-rotulo {
+  fill: var(--texto);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rosa-agulha line {
+  stroke: #ffd866;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.rosa-agulha circle {
+  fill: #ffd866;
+}
+
+.rosa-agulha.abaixo {
+  opacity: 0.3;
+}
+
+.rosa-agulha.abaixo line {
+  stroke-dasharray: 3 4;
+}
+
+.rosa-centro {
+  fill: var(--texto);
+}
+
+.rosa figcaption {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 819.98px) {
+  /* Como a legenda, a barra perde o título no celular: o Sol no polegar já diz do que se trata. */
+  #barra-solar .painel-titulo {
+    display: none;
+  }
+
+  #barra-solar .painel-corpo {
+    margin-top: 0;
+  }
+
+  .sb-linha-data {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  #sb-data {
+    flex: none;
+    padding: 3px 6px;
+    font-size: 12.5px;
+  }
+
+  /* Atalhos numa só linha, com rolagem horizontal. */
+  .sb-atalhos {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sb-atalho {
+    flex: none;
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+
+  .sb-linha + .sb-linha {
+    margin-top: 6px;
+  }
+
+  .sb-hora-valor {
+    font-size: 15px;
+  }
+
+  .sb-leitura {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+}

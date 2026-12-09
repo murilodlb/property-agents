@@ -1,6 +1,8 @@
 // Ponto de entrada: estado global, barramento de eventos, carga dos dados e criação do mapa.
 import { corPvp, criarMapa } from "./mapa.js";
 import { criarPainel } from "./painel.js";
+import { criarAbaSol } from "./aba-sol.js";
+import { criarBarraSolar } from "./barra-solar.js";
 
 /** Hoje no fuso fixo do RN (UTC−3), como "AAAA-MM-DD". */
 function hojeNoRN() {
@@ -37,6 +39,19 @@ export function ouvir(evento, fn) {
 
 /** API do mapa criada em `iniciar()` (null até lá). */
 export let mapa = null;
+
+const CENTRO_INICIAL = { lat: -5.85, lon: -35.25 };
+
+/** Posição de exibição do imóvel (a mesma das colunas do mapa). */
+const posicaoDoImovel = (im) => mapa?.posicaoDe?.(im) ?? { lat: im.lat, lon: im.lon };
+
+/** Onde calcular o Sol: imóvel selecionado ou, sem seleção, o centro do mapa. */
+function posicaoDoSol() {
+  const im = estado.selecionado;
+  if (im && im.lat != null && im.lon != null) return posicaoDoImovel(im);
+  const centro = mapa?.map?.getCenter();
+  return centro ? { lat: centro.lat, lon: centro.lng } : CENTRO_INICIAL;
+}
 
 const formatoInteiro = new Intl.NumberFormat("pt-BR");
 
@@ -90,11 +105,27 @@ async function iniciar() {
     obterMapa: () => mapa,
     corPvp,
   });
+  // Simulador solar: a aba Sol ouve "selecao" antes da barra, que então emite "sol".
+  let barraSolar = null;
+  criarAbaSol({ estado, ouvir, posicaoDe: posicaoDoImovel, aoMudarAndares: () => barraSolar?.emitirSol() });
+  ouvir("sol", ({ dataISO, pos }) => {
+    mapa?.aplicarSol(pos);
+    mapa?.mostrarVolume(estado.selecionado, estado.andares, pos, dataISO);
+  });
+  barraSolar = criarBarraSolar({
+    corpoEl: document.getElementById("barra-solar-corpo"),
+    estado,
+    emitir,
+    ouvir,
+    posicaoAtual: posicaoDoSol,
+  });
   emitir("dados", estado);
 
   mapa = await mapaPronto;
   mapa.atualizarImoveis(estado.filtrados);
   mapa.selecionar(estado.selecionado);
+  mapa.map?.on("moveend", () => estado.selecionado || barraSolar.recalcular());
+  barraSolar.recalcular();
 }
 
 iniciar().catch((erro) => {
