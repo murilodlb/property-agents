@@ -1,0 +1,44 @@
+{
+  "fonte": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "consultado_em": "2026-12-09",
+  "moeda": "USD",
+  "unidade": "por milhão de tokens",
+  "modelos": {
+    "claude-fable-5-2": {
+      "entrada": 8,
+      "cache_escrita_5m": 10,
+      "cache_escrita_1h": 16,
+      "cache_leitura": 0.2,
+      "saida": 40
+    },
+    "claude-opus-5-5": {
+      "entrada": 4,
+      "cache_escrita_5m": 5,
+      "cache_escrita_1h": 8,
+      "cache_leitura": 0.2,
+      "saida": 20
+    },
+    "claude-sonnet-5-5": {
+      "entrada": 2,
+      "cache_escrita_5m": 2.5,
+      "cache_escrita_1h": 4,
+      "cache_leitura": 0.1,
+      "saida": 10
+    },
+    "claude-haiku-5-5": {
+      "entrada": 0.1,
+      "cache_escrita_5m": 0.125,
+      "cache_escrita_1h": 0.2,
+      "cache_leitura": 0.01,
+      "saida": 0.5,
+      "faixa_longa": {
+        "prompt_acima_de": 100000,
+        "entrada": 0.5,
+        "cache_escrita_5m": 0.625,
+        "cache_escrita_1h": 1,
+        "cache_leitura": 0.05,
+        "saida": 2.5
+      }
+    }
+  }
+}
