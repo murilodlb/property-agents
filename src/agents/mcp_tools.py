@@ -24,6 +24,17 @@ from src.agents.config import DEFAULT_SERVER_SCRIPT
 
 ERROR_PREFIX = "ERRO"
 
+# O servidor expõe também ferramentas geoespaciais (uso do dashboard); os agentes do
+# benchmark enxergam somente estas 6, para manter o benchmark gravado comparável.
+BENCHMARK_TOOL_NAMES: tuple[str, ...] = (
+    "buscar_imoveis",
+    "detalhes_imovel",
+    "comparar_imoveis",
+    "avaliar_investimento",
+    "simular_compra_financiamento",
+    "estatisticas_mercado",
+)
+
 
 def _strip_nulls(schema: Any) -> Any:
     """Simplify ``anyOf: [{type: X}, {type: null}]`` into ``{type: X}`` for small models."""
@@ -73,7 +84,7 @@ class MCPToolkit:
         self._client = fastmcp.Client(transport)
         await self._client.__aenter__()
         raw_tools = await self._client.list_tools()
-        self.tools = [self._make_tool(t) for t in raw_tools]
+        self.tools = [self._make_tool(t) for t in raw_tools if t.name in BENCHMARK_TOOL_NAMES]
         return self
 
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:

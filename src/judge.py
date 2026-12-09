@@ -26,6 +26,9 @@ READ_ONLY_MCP_TOOLS: frozenset[str] = frozenset(
         "avaliar_investimento",
         "simular_compra_financiamento",
         "estatisticas_mercado",
+        "localizar_imovel",
+        "buscar_proximos",
+        "insolacao_imovel",
     }
 )
 

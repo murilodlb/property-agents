@@ -11,6 +11,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
 from src.agents import AgentConfig, MCPToolkit, build_systems
+from src.agents.mcp_tools import BENCHMARK_TOOL_NAMES
 from src.agents.verifier import Veredito, _ids_sem_evidencia
 
 
@@ -69,6 +70,17 @@ def test_toolkit_errors_are_returned_not_raised() -> None:
             assert again.startswith("AVISO") and tk.repeated_calls == 1
             assert tk.tool_errors == 2
             assert "Esquema do Estoque" in await tk.read_resource()
+
+    run(_go())
+
+
+def test_agentes_veem_apenas_as_seis_ferramentas_originais() -> None:
+    async def _go() -> None:
+        async with MCPToolkit() as tk:
+            assert [t.name for t in tk.tools] == list(BENCHMARK_TOOL_NAMES)
+            assert len(tk.tools) == 6
+            systems = build_systems(tk, AgentConfig(), None)
+            assert systems  # sistemas montados sobre o toolkit restrito
 
     run(_go())
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""FastMCP server ('imoveis-rn') exposing 6 PT-BR real-estate search & valuation tools."""
+"""FastMCP server ('imoveis-rn') exposing 9 PT-BR real-estate search, valuation & geo tools."""
 
 from __future__ import annotations
 
 import sys
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any, Literal
 
@@ -21,6 +22,14 @@ from src.catalog import (  # noqa: E402
     load_catalog,
     normalize_text,
     valuation_status,
+)
+from src.geo import (  # noqa: E402
+    FUSO_RN,
+    dentro_do_rn,
+    haversine_km,
+    load_geocodes,
+    posicao_solar,
+    resumo_solar,
 )
 
 _limpar_nulos = limpar_nulos
@@ -58,6 +67,27 @@ _ID_TO_POS: dict[str, int] = {
     str(pid).strip().lower(): pos for pos, pid in enumerate(df["prop_id"])
 }
 
+_GEO = load_geocodes()
+df["latitude"] = df["prop_id"].map(_GEO["lat"]).astype(float)
+df["longitude"] = df["prop_id"].map(_GEO["lon"]).astype(float)
+df["precisao_geo"] = df["prop_id"].map(_GEO["precisao_geo"])
+
+_AVISOS_PRECISAO = {
+    "bairro": "Localização aproximada: o ponto representa o bairro, não o endereço exato.",
+    "cidade": "Localização aproximada: o ponto representa a cidade, não o endereço exato.",
+}
+_AVISO_INSOLACAO = (
+    "Estimativa geométrica a céu aberto: não considera sombra de edificações vizinhas, "
+    "relevo nem nebulosidade, e assume fachadas alinhadas aos pontos cardeais."
+)
+
+
+def _coordenadas(pos: int) -> tuple[float, float, str] | None:
+    row = df.iloc[pos]
+    if pd.isna(row["latitude"]) or pd.isna(row["longitude"]):
+        return None
+    return float(row["latitude"]), float(row["longitude"]), str(row["precisao_geo"])
+
 
 def _filter_mask(
     preco_maximo: float | None = None,
@@ -68,6 +98,7 @@ def _filter_mask(
     segmento_mercado: str | None = None,
     quartos_minimo: int | None = None,
     aceita_financiamento: bool | None = None,
+    area_minima: float | None = None,
 ) -> np.ndarray:
     """Build a boolean mask for filtering ``df`` across all search and aggregate tools."""
     mask = np.ones(len(df), dtype=bool)
@@ -95,6 +126,8 @@ def _filter_mask(
             .fillna(False)
             .to_numpy(dtype=bool)
         )
+    if area_minima is not None:
+        mask &= df["area_m2"].ge(area_minima).fillna(False).to_numpy(dtype=bool)
     return mask
 
 
@@ -213,6 +246,8 @@ def buscar_imoveis(
     ordenar_por: Literal[
         "mais_barato", "maior_desconto", "maior_area", "menor_preco_m2", "menor_p_vp"
     ] = "mais_barato",
+    area_minima: float | None = None,
+    deslocamento: int = 0,
 ) -> dict[str, Any]:
     """Busca imóveis reais no Rio Grande do Norte aplicando filtros e ordenação.
 
@@ -231,10 +266,14 @@ def buscar_imoveis(
     - ``aceita_financiamento``: ``True`` para imóveis financiáveis, ``False`` para não.
     - ``ordenar_por``: ``"mais_barato"``, ``"maior_desconto"``, ``"maior_area"``,
       ``"menor_preco_m2"`` ou ``"menor_p_vp"``.
+    - ``area_minima``: área mínima em m².
+    - ``deslocamento``: quantos imóveis pular (paginação; 0 = primeira página, 5 = segunda).
 
-    Retorna ``total_encontrados`` e os 5 primeiros imóveis em ``imoveis``.
+    Retorna ``total_encontrados`` e 5 imóveis em ``imoveis`` (a partir de ``deslocamento``).
     Cite sempre o ``imovel_id`` (formato rXXX) de todo imóvel mencionado ao usuário.
     """
+    if deslocamento < 0:
+        return {"erro": "deslocamento deve ser maior ou igual a 0."}
     mask = _filter_mask(
         preco_maximo=preco_maximo,
         tipo_imovel=tipo_imovel,
@@ -244,15 +283,20 @@ def buscar_imoveis(
         segmento_mercado=segmento_mercado,
         quartos_minimo=quartos_minimo,
         aceita_financiamento=aceita_financiamento,
+        area_minima=area_minima,
     )
     sort_cols, ascending = SORT_SPECS.get(ordenar_por, SORT_SPECS["mais_barato"])
     filtered = df.loc[mask].sort_values(
         by=sort_cols, ascending=ascending, na_position="last", kind="mergesort"
     )
-    return {
+    page = filtered.iloc[deslocamento : deslocamento + 5]
+    payload: dict[str, Any] = {
         "total_encontrados": int(len(filtered)),
-        "imoveis": [_serialize_search_row(row) for _, row in filtered.head(5).iterrows()],
+        "imoveis": [_serialize_search_row(row) for _, row in page.iterrows()],
     }
+    if deslocamento > 0:
+        payload["deslocamento"] = deslocamento
+    return payload
 
 
 @mcp.tool
@@ -571,6 +615,173 @@ def estatisticas_mercado(
                 "nao_informado": int(fin_series.isna().sum()),
             },
         }
+    )
+
+
+@mcp.tool
+def localizar_imovel(imovel_id: str) -> dict[str, Any]:
+    """Retorna a latitude/longitude de um imóvel e a precisão dessa localização.
+
+    ``precisao_geo`` é ``"rua"`` (ponto na rua do anúncio), ``"bairro"`` ou ``"cidade"``
+    (ponto aproximado). Quando houver ``aviso``, repasse-o ao usuário.
+    """
+    pos = _ID_TO_POS.get(imovel_id.strip().lower())
+    if pos is None:
+        return {"erro": f"Nenhum imóvel encontrado com o código {imovel_id}."}
+    coords = _coordenadas(pos)
+    if coords is None:
+        return {"erro": f"O imóvel {imovel_id} não possui localização geográfica registrada."}
+    lat, lon, precisao = coords
+    row = df.iloc[pos]
+    return limpar_nulos(
+        {
+            "imovel_id": row["prop_id"],
+            "titulo": row["title"],
+            "cidade": row["city"],
+            "bairro": row["neighborhood"],
+            "latitude": lat,
+            "longitude": lon,
+            "precisao_geo": precisao,
+            "aviso": _AVISOS_PRECISAO.get(precisao),
+        }
+    )
+
+
+@mcp.tool
+def buscar_proximos(
+    imovel_id: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    raio_km: float = 2.0,
+    tipo_imovel: Literal["casa", "apartamento", "terreno"] | None = None,
+    preco_maximo: float | None = None,
+) -> dict[str, Any]:
+    """Busca imóveis dentro de um raio (km) em torno de um imóvel OU de um ponto.
+
+    Informe ``imovel_id`` (o próprio imóvel é excluído do resultado) ou o par
+    ``latitude``/``longitude`` — nunca os dois. ``raio_km`` vai de 0 (exclusive) a 50
+    (padrão 2). Filtros opcionais: ``tipo_imovel`` e ``preco_maximo``. Retorna
+    ``total_encontrados`` e os 5 mais próximos com ``distancia_km``. As distâncias são
+    aproximadas quando ``precisao_geo`` não é ``"rua"``.
+    """
+    tem_ponto = latitude is not None or longitude is not None
+    if imovel_id is not None and tem_ponto:
+        return {"erro": "Informe imovel_id OU latitude/longitude, não ambos."}
+    if imovel_id is None and (latitude is None or longitude is None):
+        return {"erro": "Informe imovel_id ou o par latitude e longitude."}
+    if not (0.0 < raio_km <= 50.0):
+        return {"erro": "raio_km deve ser maior que 0 e no máximo 50."}
+
+    excluir: int | None = None
+    if imovel_id is not None:
+        excluir = _ID_TO_POS.get(imovel_id.strip().lower())
+        if excluir is None:
+            return {"erro": f"Nenhum imóvel encontrado com o código {imovel_id}."}
+        coords = _coordenadas(excluir)
+        if coords is None:
+            return {"erro": f"O imóvel {imovel_id} não possui localização geográfica registrada."}
+        lat0, lon0 = coords[0], coords[1]
+    else:
+        lat0, lon0 = float(latitude), float(longitude)  # type: ignore[arg-type]
+        if not dentro_do_rn(lat0, lon0):
+            return {"erro": "O ponto informado está fora do Rio Grande do Norte."}
+
+    mask = _filter_mask(preco_maximo=preco_maximo, tipo_imovel=tipo_imovel)
+    mask &= df["latitude"].notna().to_numpy(dtype=bool)
+    candidatos: list[tuple[float, int]] = []
+    for pos in np.flatnonzero(mask):
+        if pos == excluir:
+            continue
+        row = df.iloc[int(pos)]
+        dist = haversine_km(lat0, lon0, float(row["latitude"]), float(row["longitude"]))
+        if dist <= raio_km:
+            candidatos.append((dist, int(pos)))
+    candidatos.sort()
+    imoveis = [
+        {
+            **_serialize_search_row(df.iloc[pos]),
+            "distancia_km": round(dist, 2),
+            "precisao_geo": str(df.iloc[pos]["precisao_geo"]),
+        }
+        for dist, pos in candidatos[:5]
+    ]
+    return {
+        "centro": {"latitude": round(lat0, 6), "longitude": round(lon0, 6)},
+        "raio_km": float(raio_km),
+        "total_encontrados": len(candidatos),
+        "imoveis": imoveis,
+        "aviso": "Distâncias em linha reta; aproximadas quando precisao_geo não é 'rua'.",
+    }
+
+
+@mcp.tool
+def insolacao_imovel(imovel_id: str, data: str, hora: str | None = None) -> dict[str, Any]:
+    """Calcula a posição do Sol e as horas de sol direto por fachada de um imóvel em uma data.
+
+    - ``data``: formato ``AAAA-MM-DD``.
+    - ``hora`` (opcional): ``HH:MM`` no horário de Brasília; quando informada, retorna
+      ``posicao_na_hora`` com azimute (0 = norte, 90 = leste) e elevação em graus.
+
+    Retorna nascer e pôr do Sol, duração do dia, elevação máxima e
+    ``horas_sol_por_fachada`` (norte, leste, sul, oeste). É uma estimativa geométrica:
+    sempre repasse o ``aviso`` ao usuário. O catálogo NÃO registra a orientação real do
+    imóvel (nascente/poente).
+    """
+    pos = _ID_TO_POS.get(imovel_id.strip().lower())
+    if pos is None:
+        return {"erro": f"Nenhum imóvel encontrado com o código {imovel_id}."}
+    coords = _coordenadas(pos)
+    if coords is None:
+        return {"erro": f"O imóvel {imovel_id} não possui localização geográfica registrada."}
+    try:
+        dia = date.fromisoformat(data.strip())
+    except ValueError:
+        return {"erro": "data deve estar no formato AAAA-MM-DD (ex.: 2026-12-21)."}
+    momento: time | None = None
+    if hora is not None:
+        try:
+            momento = time.fromisoformat(hora.strip())
+        except ValueError:
+            return {"erro": "hora deve estar no formato HH:MM (ex.: 15:30)."}
+
+    lat, lon, precisao = coords
+    payload: dict[str, Any] = {
+        "imovel_id": df.iloc[pos]["prop_id"],
+        "data": dia.isoformat(),
+        "latitude": lat,
+        "longitude": lon,
+        "precisao_geo": precisao,
+        **resumo_solar(dia, lat, lon),
+    }
+    if momento is not None:
+        p = posicao_solar(datetime.combine(dia, momento, tzinfo=FUSO_RN), lat, lon)
+        payload["posicao_na_hora"] = {
+            "hora": momento.strftime("%H:%M"),
+            **p,
+            "sol_acima_do_horizonte": p["elevacao_graus"] > 0,
+        }
+    payload["aviso"] = _AVISO_INSOLACAO
+    return payload
+
+
+@mcp.resource("estoque://esquema-geo")
+def catalog_schema_geo() -> str:
+    """Documentação em português das 3 ferramentas geoespaciais e dos campos de localização.
+
+    Recurso separado de ``estoque://esquema`` para que os prompts dos agentes do benchmark
+    (que leem apenas o esquema original) continuem idênticos.
+    """
+    return (
+        "# Ferramentas Geoespaciais (3 adicionais, total de 9 no servidor)\n"
+        "- `localizar_imovel`: latitude, longitude e precisão da localização de um `imovel_id`.\n"
+        "- `buscar_proximos`: imóveis num raio (km) em torno de um imóvel ou de um ponto.\n"
+        "- `insolacao_imovel`: posição do Sol e horas de sol por fachada em uma data.\n\n"
+        "## Campos de localização\n"
+        "- `latitude`, `longitude` e `precisao_geo` ('rua' | 'bairro' | 'cidade'): via "
+        "`localizar_imovel`.\n\n"
+        "## Limites\n"
+        "O catálogo NÃO registra a **orientação solar do imóvel** (nascente/poente); "
+        "`insolacao_imovel` calcula apenas a posição do Sol para o local.\n"
     )
 
 

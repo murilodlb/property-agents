@@ -14,7 +14,7 @@ property-agents/
 │   ├── scrape_real_properties.py     # Pipeline reproduzível de coleta, limpeza e deduplicação
 │   └── real_properties.csv           # Base consolidada e limpa (801 imóveis reais únicos)
 ├── mcp_server/
-│   └── server.py                     # Servidor FastMCP ('imoveis-rn') com 6 ferramentas PT-BR
+│   └── server.py                     # Servidor FastMCP ('imoveis-rn') com 9 ferramentas PT-BR
 ├── notebooks/
 │   └── colab_benchmark_gpu.ipynb     # Pipeline completo na GPU do Colab (agentes + juiz + report)
 ├── src/
@@ -33,7 +33,7 @@ property-agents/
 │   ├── metrics.py                    # Pipeline das 60 execuções (automático + Juiz MCP)
 │   └── report.py                     # Relatórios consolidados e CSV de auditoria manual
 ├── tests/
-│   ├── test_catalog_and_mcp.py       # Testes unitários do catálogo e das 6 ferramentas MCP
+│   ├── test_catalog_and_mcp.py       # Testes unitários do catálogo e das 9 ferramentas MCP
 │   ├── test_judge_calibration.py     # Suíte de calibração (10 casos controlados + MCP real)
 │   ├── test_metrics_pipeline.py      # Testes ponta a ponta de JSONL, métricas, resume e report
 │   └── test_agents.py                # Testes offline dos 3 grafos (LLM falso + MCP real)
@@ -68,16 +68,21 @@ uv run python data/scrape_real_properties.py \
 
 ## 3. Ferramentas Read-Only do Servidor MCP (`mcp_server/server.py`)
 
-O servidor `FastMCP("imoveis-rn")` expõe **6 ferramentas 100% em português (PT-BR)**, 1 recurso (`estoque://esquema`) e 1 prompt (`recomendar_imovel`):
+O servidor `FastMCP("imoveis-rn")` expõe **9 ferramentas 100% em português (PT-BR)**, 2 recursos (`estoque://esquema` e `estoque://esquema-geo`) e 1 prompt (`recomendar_imovel`). As 6 primeiras são as do benchmark; as 3 últimas são geoespaciais, usadas pelo dashboard 3D:
 
 | Ferramenta | Finalidade |
 |---|---|
-| `buscar_imoveis` | Filtra por preço máximo, tipo, cidade, bairro, fonte, segmento (`caixa` / `imobiliaria`), quartos mínimos e financiamento; ordena e retorna o total + top 5. |
+| `buscar_imoveis` | Filtra por preço máximo, tipo, cidade, bairro, fonte, segmento (`caixa` / `imobiliaria`), quartos mínimos, financiamento e **área mínima** (`area_minima`); ordena e retorna o total + 5 imóveis, com paginação via `deslocamento` (padrão 0; o campo só aparece na resposta quando `> 0`). |
 | `detalhes_imovel` | Retorna a ficha cadastral completa e os indicadores de valuation de um `imovel_id`. |
 | `comparar_imoveis` | Compara de 2 a 4 imóveis lado a lado e já calcula os vencedores em 8 critérios objetivos. |
 | `avaliar_investimento` | Calcula P/VP Caixa, P/VP de mercado (mediana hierárquica), economia/deságio, entrada de 20% e ITBI/registro estimado (4,5%). |
 | `simular_compra_financiamento` | Simula financiamento **SAC** ou **PRICE** (entrada, parcelas, juros, desembolso inicial, ITBI/registro e comissão de leilão 5%) e bloqueia imóveis com `aceita_financiamento=False`. |
 | `estatisticas_mercado` | Agrega estatísticas (`min`, `mediana`, `média`, `máximo` e contagens) sobre **todo** o estoque filtrado (sem corte de 5 linhas). |
+| `localizar_imovel` | Retorna latitude, longitude e `precisao_geo` (`rua`, `bairro` ou `cidade`) de um `imovel_id`, com aviso quando o ponto é aproximado. |
+| `buscar_proximos` | Lista os 5 imóveis mais próximos (com `distancia_km`) num raio de até 50 km em torno de um imóvel **ou** de um ponto `latitude`/`longitude` dentro do RN; aceita `tipo_imovel` e `preco_maximo`. |
+| `insolacao_imovel` | Para um imóvel e uma data (`AAAA-MM-DD`), retorna nascer/pôr do Sol, duração do dia, elevação máxima e horas de sol por fachada (norte/leste/sul/oeste); com `hora` (`HH:MM`, UTC−3) inclui azimute e elevação do Sol. Estimativa geométrica a céu aberto. |
+
+**Benchmark preservado:** os agentes LangGraph usam **apenas as 6 ferramentas originais** (lista de permissão `BENCHMARK_TOOL_NAMES` em `src/agents/mcp_tools.py`), e o recurso `estoque://esquema` que fundamenta seus prompts não foi alterado; a documentação das ferramentas geoespaciais fica em `estoque://esquema-geo`.
 
 Inspeção via CLI:
 

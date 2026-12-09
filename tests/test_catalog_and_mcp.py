@@ -1,4 +1,4 @@
-"""Unit tests for dataset invariants, hierarchical valuation, 6 MCP tools, and benchmark."""
+"""Unit tests for dataset invariants, hierarchical valuation, 9 MCP tools, and benchmark."""
 
 from __future__ import annotations
 
@@ -177,6 +177,9 @@ def test_mcp_tools_registration_and_json_safety() -> None:
         "avaliar_investimento",
         "simular_compra_financiamento",
         "estatisticas_mercado",
+        "localizar_imovel",
+        "buscar_proximos",
+        "insolacao_imovel",
     }
     assert "estoque://esquema" in resources
     assert "recomendar_imovel" in prompts
