@@ -1,15 +1,15 @@
 // Lado do mapa do simulador solar: luz, tinta do céu, volume do imóvel, sombra, arco e Sol.
-// Recebe a instância MapLibre; a geometria vem de sol.js e sol-visual.js.
+// Recebe a instância MapLibre e a paleta do tema (mapa-tema.js); a geometria vem de sol.js e
+// sol-visual.js.
 import { ladoDaPegada, pegadaQuadrada, poligonoSombra, pontosDoArco } from "./sol.js";
 import { circuloNoChao, corDaLuz, posicaoDaLuz, pontoNoCeu, tintaDoCeu } from "./sol-visual.js";
 
-const COR_VOLUME = "#f2c14e";
-const COR_SOL = "#ffd866";
 const RAIO_ARCO_M = 260;
 const LADO_CUBO_ARCO_M = 5;
 const LADO_SOL_M = 16;
 const METROS_POR_ANDAR = 3;
-// "sel-chao" é o disco iluminado sob o arco: dá contraste à sombra sobre o mapa escuro.
+// "sel-chao" é o disco iluminado sob o arco: dá contraste à sombra sobre o mapa escuro (no
+// claro a paleta o dispensa, com `chaoFator` 0, e a sombra fica mais densa).
 const FONTES = ["sel-chao", "sel-volume", "sel-sombra", "sel-arco", "sel-sol"];
 // Camadas da Task 7 que marcam o imóvel selecionado (coluna de dados de até ~2,5 km, coroa e
 // anel de 130 m): escondidas enquanto o volume em escala real está na tela, para não encobri-lo.
@@ -18,12 +18,6 @@ const CAMADAS_COLUNA_SELECIONADA = [
   "imovel-selecionado-topo",
   "imovel-selecionado-contorno",
 ];
-const CEU_MAPA = {
-  noite: { "sky-color": "#050a18", "horizon-color": "#0b1631", "fog-color": "#0e1116" },
-  crepusculo: { "sky-color": "#1d2a52", "horizon-color": "#e08a4a", "fog-color": "#2a2230" },
-  dia: { "sky-color": "#6f9fd8", "horizon-color": "#c9dcf0", "fog-color": "#1a222d" },
-};
-
 const colecao = (features) => ({ type: "FeatureCollection", features });
 const poligono = (anel, propriedades = {}) => ({
   type: "Feature",
@@ -31,7 +25,20 @@ const poligono = (anel, propriedades = {}) => ({
   geometry: { type: "Polygon", coordinates: [anel] },
 });
 
-function adicionarCamadas(map) {
+/** Pintura das camadas do simulador que depende do tema. */
+function pinturaDoTema(sol) {
+  return {
+    "sel-chao-borda": { "line-color": sol.chaoBorda, "line-opacity": sol.chaoBordaOpacidade },
+    "sel-sombra": { "fill-color": sol.sombra, "fill-opacity": sol.sombraOpacidade },
+    "sel-contorno": { "line-color": sol.contorno },
+    "sel-arco": { "fill-extrusion-color": sol.arco, "fill-extrusion-opacity": sol.arcoOpacidade },
+    "sel-volume": { "fill-extrusion-color": sol.volume },
+    "sel-sol": { "fill-extrusion-color": sol.sol },
+  };
+}
+
+function adicionarCamadas(map, sol) {
+  const tema = pinturaDoTema(sol);
   for (const id of FONTES) map.addSource(id, { type: "geojson", data: colecao([]) });
   // Sombra e contorno no chão ficam abaixo de toda camada 3D.
   const abaixoDo3d = map.getLayer("edificios-3d") ? "edificios-3d" : undefined;
@@ -49,7 +56,7 @@ function adicionarCamadas(map) {
       id: "sel-chao-borda",
       type: "line",
       source: "sel-chao",
-      paint: { "line-color": COR_VOLUME, "line-opacity": 0.35, "line-width": 1, "line-dasharray": [2, 3] },
+      paint: { ...tema["sel-chao-borda"], "line-width": 1, "line-dasharray": [2, 3] },
     },
     abaixoDo3d,
   );
@@ -58,7 +65,7 @@ function adicionarCamadas(map) {
       id: "sel-sombra",
       type: "fill",
       source: "sel-sombra",
-      paint: { "fill-color": "#000000", "fill-opacity": 0.35, "fill-antialias": true },
+      paint: { ...tema["sel-sombra"], "fill-antialias": true },
     },
     abaixoDo3d,
   );
@@ -68,7 +75,7 @@ function adicionarCamadas(map) {
       type: "line",
       source: "sel-volume",
       filter: ["==", ["get", "altura"], 0],
-      paint: { "line-color": COR_VOLUME, "line-width": 2.5 },
+      paint: { ...tema["sel-contorno"], "line-width": 2.5 },
     },
     abaixoDo3d,
   );
@@ -80,10 +87,9 @@ function adicionarCamadas(map) {
     type: "fill-extrusion",
     source: "sel-arco",
     paint: {
-      "fill-extrusion-color": COR_VOLUME,
+      ...tema["sel-arco"],
       "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "topo"],
-      "fill-extrusion-opacity": 0.55,
     },
   }, antesDasColunas);
   map.addLayer({
@@ -92,7 +98,7 @@ function adicionarCamadas(map) {
     source: "sel-volume",
     filter: [">", ["get", "altura"], 0],
     paint: {
-      "fill-extrusion-color": COR_VOLUME,
+      ...tema["sel-volume"],
       "fill-extrusion-height": ["get", "altura"],
       "fill-extrusion-opacity": 1,
       "fill-extrusion-vertical-gradient": false,
@@ -103,7 +109,7 @@ function adicionarCamadas(map) {
     type: "fill-extrusion",
     source: "sel-sol",
     paint: {
-      "fill-extrusion-color": COR_SOL,
+      ...tema["sel-sol"],
       "fill-extrusion-base": ["get", "base"],
       "fill-extrusion-height": ["get", "topo"],
       "fill-extrusion-opacity": 1,
@@ -119,10 +125,12 @@ function cubo(lat, lon, ladoM, baseM) {
 
 /**
  * Prepara fontes, camadas e a tinta do céu (um `.ceu` irmão de `container`).
- * `posicaoDe(imovel)` devolve a posição de exibição ({ lat, lon }) usada pelas colunas.
+ * `posicaoDe(imovel)` devolve a posição de exibição ({ lat, lon }) usada pelas colunas;
+ * `paleta` é a do tema inicial (`paletaMapa` de mapa-tema.js).
  */
-export function criarCamadasSol(map, container, posicaoDe) {
-  adicionarCamadas(map);
+export function criarCamadasSol(map, container, posicaoDe, paleta) {
+  let { sol: corSol, ceu: ceuDoTema } = paleta;
+  adicionarCamadas(map, corSol);
   const ceu = document.createElement("div");
   ceu.className = "ceu";
   ceu.setAttribute("aria-hidden", "true");
@@ -140,7 +148,7 @@ export function criarCamadasSol(map, container, posicaoDe) {
     ceu.style.background = tinta.fundo;
     ceu.style.opacity = String(tinta.opacidade);
     ceu.dataset.fase = tinta.fase;
-    if (tinta.fase !== feito.fase && typeof map.setSky === "function") map.setSky(CEU_MAPA[tinta.fase]);
+    if (tinta.fase !== feito.fase && typeof map.setSky === "function") map.setSky(ceuDoTema[tinta.fase]);
     feito.fase = tinta.fase;
   }
   map.on("rotate", pintarCeu);
@@ -161,6 +169,18 @@ export function criarCamadasSol(map, container, posicaoDe) {
   }
 
   return {
+    /** Troca as cores da cena (volume, sombra, arco, Sol, disco do chão e céu) para a `paleta`. */
+    aplicarTema(novaPaleta) {
+      ({ sol: corSol, ceu: ceuDoTema } = novaPaleta);
+      for (const [id, pintura] of Object.entries(pinturaDoTema(corSol))) {
+        for (const [prop, valor] of Object.entries(pintura)) map.setPaintProperty(id, prop, valor);
+      }
+      // Força o disco do chão e o céu a serem repintados com as cores novas.
+      feito.chao = "";
+      feito.fase = "";
+      if (ultimaPos) this.aplicarSol(ultimaPos);
+    },
+
     /** Luz do mapa (direção, cor, intensidade) e tinta do céu para a posição do Sol. */
     aplicarSol(pos) {
       ultimaPos = pos;
@@ -175,7 +195,7 @@ export function criarCamadasSol(map, container, posicaoDe) {
           intensity: luz.intensidade,
         });
       }
-      const opacidadeChao = luz.dia ? 0.05 + 0.18 * luz.intensidade : 0.03;
+      const opacidadeChao = (luz.dia ? 0.05 + 0.18 * luz.intensidade : 0.03) * corSol.chaoFator;
       const chaveChao = `${luz.cor}|${opacidadeChao.toFixed(3)}`;
       if (chaveChao !== feito.chao) {
         feito.chao = chaveChao;

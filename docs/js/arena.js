@@ -53,7 +53,22 @@ const rotulosDiretos = {
   },
 };
 
-function criarDispersao(benchmark, pai) {
+/** Cores da dispersão lidas dos tokens do tema ativo (na criação e a cada evento "tema"). */
+function pintarDispersao(data, options, benchmark) {
+  const texto = token("--texto-suave");
+  const grade = token("--borda");
+  data.datasets.forEach((ds, i) => {
+    const cor = token(corArq(benchmark.sistemas[i].id));
+    Object.assign(ds, { backgroundColor: cor, borderColor: cor });
+  });
+  for (const escala of Object.values(options.scales)) {
+    escala.title.color = texto;
+    escala.ticks.color = texto;
+    escala.grid.color = grade;
+  }
+}
+
+function criarDispersao(benchmark, pai, ouvir) {
   const canvas = h("canvas", { role: "img" });
   const caixa = h("div", { class: "arena-grafico" }, canvas);
   const segmentado = h("div", { class: "segmentado arena-eixo", role: "group", "aria-label": "Eixo horizontal" });
@@ -68,16 +83,12 @@ function criarDispersao(benchmark, pai) {
   const descrever = () => canvas.setAttribute("aria-label", `Taxa de acerto versus ${eixos[eixo].titulo.toLowerCase()}: `
     + benchmark.sistemas.map((s) => `${s.nome} ${decimal.format(s.taxa_acerto)}% com ${eixos[eixo].fmt(s[eixos[eixo].campo])}`)
       .join("; "));
-  const texto = token("--texto-suave");
-  const grade = token("--borda");
-  const grafico = new Chart(canvas, {
+  const config = {
     type: "scatter",
     data: {
       datasets: benchmark.sistemas.map((s) => ({
         label: s.nome,
         data: [{ x: s.tokens_medios, y: s.taxa_acerto }],
-        backgroundColor: token(corArq(s.id)),
-        borderColor: token(corArq(s.id)),
         pointRadius: 8,
         pointHoverRadius: 10,
       })),
@@ -96,19 +107,25 @@ function criarDispersao(benchmark, pai) {
       scales: {
         x: {
           grace: "25%",
-          title: { display: true, text: eixos[eixo].titulo, color: texto },
-          ticks: { color: texto, callback: (v) => eixos[eixo].fmt(v) },
-          grid: { color: grade },
+          title: { display: true, text: eixos[eixo].titulo },
+          ticks: { callback: (v) => eixos[eixo].fmt(v) },
+          grid: {},
         },
         y: {
           suggestedMin: 50, suggestedMax: 75,
-          title: { display: true, text: "Taxa de acerto (%)", color: texto },
-          ticks: { color: texto, callback: (v) => `${v}%` },
-          grid: { color: grade },
+          title: { display: true, text: "Taxa de acerto (%)" },
+          ticks: { callback: (v) => `${v}%` },
+          grid: {},
         },
       },
     },
     plugins: [rotulosDiretos],
+  };
+  pintarDispersao(config.data, config.options, benchmark);
+  const grafico = new Chart(canvas, config);
+  ouvir?.("tema", () => {
+    pintarDispersao(grafico.data, grafico.options, benchmark);
+    grafico.update("none");
   });
   const botoes = Object.keys(eixos).map((chave) => h("button", {
     type: "button", "aria-pressed": String(chave === eixo),
@@ -146,7 +163,8 @@ function criarMatriz(benchmark) {
 
 /**
  * Monta a Arena em `container` (#arena-corpo) a partir de data/benchmark.json.
- * `deps` = { estado, emitir } de main.js, para levar os imóveis citados ao mapa.
+ * `deps` = { estado, emitir, ouvir } de main.js: levar os imóveis citados ao mapa e repintar o
+ * gráfico a cada troca de tema (o resto da Arena usa tokens CSS e acompanha sozinho).
  */
 export function criarArena(container, benchmark, deps) {
   const intro = container.closest("section")?.querySelector(".arena-texto");
@@ -157,7 +175,7 @@ export function criarArena(container, benchmark, deps) {
     graficos,
     h("section", { class: "arena-replay", "aria-label": "Replay da comunicação entre os agentes" }),
   );
-  if (typeof Chart === "function") criarDispersao(benchmark, graficos);
+  if (typeof Chart === "function") criarDispersao(benchmark, graficos, deps.ouvir);
   criarReplay(container.querySelector(".arena-replay"), benchmark, deps);
 }
 

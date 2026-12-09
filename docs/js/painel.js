@@ -362,6 +362,12 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
   }
 
   ouvir("selecao", mostrar);
+  // A escala de P/VP muda com o tema: histograma e marca da ficha são repintados.
+  ouvir("tema", () => {
+    desenharHistograma(estado.filtrados);
+    const marca = corpoFicha.querySelector(".pvp-marca");
+    if (marca && estado.selecionado) marca.style.background = corPvp(estado.selecionado.p_vp_mercado);
+  });
   document.addEventListener("keydown", (e) => {
     if (ehEscLivre(e) && !fichaEl.hidden) emitir("selecao", null);
   });

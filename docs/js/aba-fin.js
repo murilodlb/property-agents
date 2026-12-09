@@ -12,6 +12,19 @@ const textoPrazo = (meses) =>
   meses % 12 === 0 ? `${meses} meses (${meses / 12} ${meses === 12 ? "ano" : "anos"})` : `${meses} meses`;
 const token = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 
+/** Cores do gráfico lidas dos tokens do tema ativo (na criação e a cada evento "tema"). */
+function pintarGrafico({ data, options }) {
+  const cor = token("--destaque");
+  const suave = token("--texto-suave");
+  const borda = token("--borda");
+  Object.assign(data.datasets[0], { borderColor: cor, backgroundColor: cor });
+  for (const eixo of Object.values(options.scales)) {
+    eixo.title.color = suave;
+    eixo.ticks.color = suave;
+    eixo.grid.color = borda;
+  }
+}
+
 /** Linhas de custos de aquisição: ITBI/registro e, em leilão, a comissão do leiloeiro. */
 function linhasDeCustos(r, leilao) {
   const linhas = [item("ITBI e registro (4,5%)", moeda.format(r.itbi_registro_est_brl))];
@@ -108,14 +121,11 @@ export function criarAbaFin({ ouvir }) {
         grafico.update("none");
         return;
       }
-      const cor = token("--destaque");
-      const suave = token("--texto-suave");
-      const borda = token("--borda");
-      grafico = new Chart(canvas, {
+      const config = {
         type: "line",
         data: {
           labels: rotulos,
-          datasets: [{ data: valores, borderColor: cor, backgroundColor: cor, borderWidth: 2, pointRadius: 0, tension: 0 }],
+          datasets: [{ data: valores, borderWidth: 2, pointRadius: 0, tension: 0 }],
         },
         options: {
           animation: false,
@@ -132,19 +142,21 @@ export function criarAbaFin({ ouvir }) {
           },
           scales: {
             x: {
-              title: { display: true, text: "Mês", color: suave },
-              ticks: { color: suave, maxTicksLimit: 7 },
-              grid: { color: borda },
+              title: { display: true, text: "Mês" },
+              ticks: { maxTicksLimit: 7 },
+              grid: {},
             },
             y: {
               beginAtZero: true,
-              title: { display: true, text: "Parcela (R$)", color: suave },
-              ticks: { color: suave, callback: (v) => v.toLocaleString("pt-BR") },
-              grid: { color: borda },
+              title: { display: true, text: "Parcela (R$)" },
+              ticks: { callback: (v) => v.toLocaleString("pt-BR") },
+              grid: {},
             },
           },
         },
-      });
+      };
+      pintarGrafico(config);
+      grafico = new Chart(canvas, config);
     }
 
     entrada.addEventListener("input", () => { params.entrada_pct = Number(entrada.value); atualizar(); });
@@ -174,5 +186,10 @@ export function criarAbaFin({ ouvir }) {
   ouvir("selecao", (im) => {
     destruirGrafico();
     if (im) desenhar(im);
+  });
+  ouvir("tema", () => {
+    if (!grafico) return;
+    pintarGrafico(grafico);
+    grafico.update("none");
   });
 }

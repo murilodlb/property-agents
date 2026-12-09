@@ -1,5 +1,6 @@
 // Ponto de entrada: estado global, barramento de eventos, carga dos dados e criação do mapa.
-import { corPvp, criarMapa } from "./mapa.js";
+import { criarMapa } from "./mapa.js";
+import { corPvp } from "./mapa-tema.js";
 import { criarPainel } from "./painel.js";
 import { criarAbaSol } from "./aba-sol.js";
 import { criarAbaFin } from "./aba-fin.js";
@@ -7,6 +8,7 @@ import { criarTour } from "./tour.js";
 import { criarBarraSolar } from "./barra-solar.js";
 import { criarArena, mostrarErroArena } from "./arena.js";
 import { definirGaveta } from "./dom.js";
+import { criarTema, temaAtual } from "./tema.js";
 
 /** Hoje no fuso fixo do RN (UTC−3), como "AAAA-MM-DD". */
 function hojeNoRN() {
@@ -29,7 +31,7 @@ export const estado = {
 
 const ouvintes = new Map();
 
-/** Dispara `evento` ("filtro", "selecao", "sol", "dados") para todos os ouvintes. */
+/** Dispara `evento` ("filtro", "selecao", "sol", "dados", "tema") para todos os ouvintes. */
 export function emitir(evento, dados) {
   for (const fn of ouvintes.get(evento) ?? []) fn(dados);
 }
@@ -89,8 +91,10 @@ function ligarGavetas() {
 
 async function iniciar() {
   ligarGavetas();
+  // O mapa nasce já no tema atual e acompanha as trocas (que podem chegar antes dele existir).
+  ouvir("tema", (tema) => mapa?.aplicarTema(tema));
   // O catch dá dono à falha do mapa mesmo quando a carga dos dados falha antes do `await` dele.
-  const mapaPronto = criarMapa(document.getElementById("mapa")).catch((erro) => {
+  const mapaPronto = criarMapa(document.getElementById("mapa"), temaAtual()).catch((erro) => {
     console.error(erro);
     return null;
   });
@@ -116,7 +120,7 @@ async function iniciar() {
     emitir,
     ouvir,
     obterMapa: () => mapa,
-    corPvp,
+    corPvp: (valor) => corPvp(valor, temaAtual()),
   });
   // Simulador solar: a aba Sol ouve "selecao" antes da barra, que então emite "sol".
   let barraSolar = null;
@@ -150,6 +154,8 @@ async function iniciar() {
     return;
   }
   tour.mapaPronto();
+  // Tema trocado enquanto o mapa carregava.
+  mapa.aplicarTema(temaAtual());
   mapa.atualizarImoveis(estado.filtrados);
   mapa.selecionar(estado.selecionado);
   mapa.map?.on("moveend", () => estado.selecionado || barraSolar.recalcular());
@@ -163,13 +169,14 @@ async function iniciarArena() {
     const resposta = await fetch("data/benchmark.json");
     if (!resposta.ok) throw new Error(`data/benchmark.json: HTTP ${resposta.status}`);
     estado.benchmark = await resposta.json();
-    criarArena(container, estado.benchmark, { estado, emitir });
+    criarArena(container, estado.benchmark, { estado, emitir, ouvir });
   } catch (erro) {
     console.error(erro);
     mostrarErroArena(container);
   }
 }
 
+criarTema({ botaoEl: document.getElementById("btn-tema"), emitir });
 iniciarArena();
 
 iniciar().catch((erro) => {
