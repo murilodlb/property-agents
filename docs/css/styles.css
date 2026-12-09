@@ -1921,6 +1921,10 @@ h2 {
   stroke-width: 2;
 }
 
+.seta {
+  fill: var(--cor-msg);
+}
+
 .pulso-rotulo {
   fill: var(--texto);
   font-size: 10px;

@@ -85,6 +85,16 @@ export function trechoVisivel(origem, destino) {
   return inicio < fim ? { inicio, fim } : { inicio: 0.5, fim: 0.5 };
 }
 
+/** Pontos [ponta, base1, base2] de uma seta de `tamanho` px na borda da caixa de destino. */
+export function pontaDaSeta(origem, destino, tamanho) {
+  const ponta = pontoNaAresta(origem, destino, trechoVisivel(origem, destino).fim);
+  const comprimento = Math.hypot(destino.x - origem.x, destino.y - origem.y) || 1;
+  const [ux, uy] = [(destino.x - origem.x) / comprimento, (destino.y - origem.y) / comprimento];
+  const [bx, by] = [ponta.x - ux * tamanho, ponta.y - uy * tamanho];
+  const meia = tamanho * 0.55;
+  return [[ponta.x, ponta.y], [bx - uy * meia, by + ux * meia], [bx + uy * meia, by - ux * meia]];
+}
+
 /**
  * Posição do rótulo do pulso no progresso 0–1: segue o pulso pelo trecho central da aresta,
  * ao lado das arestas verticais e acima das horizontais, sem cobrir as caixas dos nós.

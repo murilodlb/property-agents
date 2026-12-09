@@ -2,12 +2,13 @@
 // Não tem relógio próprio: `desenhar` recebe o estado do replay a cada quadro.
 import {
   VIEWBOX, ancoraDoRotulo, arestasDoSistema, arestasPercorridas, categoriaDoPasso, chaveAresta, linhasDoNo,
-  nomeDoNo, pontoNaAresta, posicoesNos, trechoVisivel,
+  nomeDoNo, pontaDaSeta, pontoNaAresta, posicoesNos, trechoVisivel,
 } from "./arena-calc.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const CATEGORIAS = ["neutro", "arquitetura", "ferramenta", "aprovado", "reprovado"];
 const MAX_ROTULO = 24;
+const TAMANHO_SETA = 9;
 
 function s(tag, attrs = {}, ...filhos) {
   const el = document.createElementNS(NS, tag);
@@ -61,8 +62,10 @@ export function criarGrafo(sistema, execucoes) {
   }
 
   const pulso = s("circle", { r: 6, class: "pulso" });
+  // Sem animação o pulso não anda: a ponta de seta na aresta atual diz de quem para quem.
+  const seta = s("polygon", { class: "seta" });
   const rotulo = s("text", { class: "pulso-rotulo" });
-  svg.append(grupoArestas, atual, grupoNos, pulso, rotulo);
+  svg.append(grupoArestas, atual, grupoNos, seta, pulso, rotulo);
 
   let ultimo = { execucao: null, indice: -1, concluido: null };
 
@@ -73,27 +76,30 @@ export function criarGrafo(sistema, execucoes) {
     const de = pos[passo.de];
     const para = pos[passo.para];
     const categoria = categoriaDoPasso(passo);
+    const temAresta = de && para && passo.de !== passo.para;
 
     const mudouPasso = ultimo.execucao !== execucao || ultimo.indice !== indice || ultimo.concluido !== concluido;
     if (mudouPasso) {
       const percorridas = arestasPercorridas(execucao.passos, concluido ? execucao.passos.length : indice);
       for (const [chave, linha] of linhas) linha.classList.toggle("percorrida", percorridas.has(chave));
       for (const [no, g] of nos) g.classList.toggle("ativo", no === passo.de || no === passo.para);
-      const temAresta = de && para && passo.de !== passo.para;
       atual.style.display = temAresta && !concluido ? "" : "none";
       if (temAresta) {
         atual.setAttribute("x1", de.x);
         atual.setAttribute("y1", de.y);
         atual.setAttribute("x2", para.x);
         atual.setAttribute("y2", para.y);
+        seta.setAttribute("points", pontaDaSeta(de, para, TAMANHO_SETA).map((p) => p.join(",")).join(" "));
       }
       trocarCategoria(atual, categoria);
       trocarCategoria(pulso, categoria);
+      trocarCategoria(seta, categoria);
       ultimo = { execucao, indice, concluido };
     }
 
     const mostrarPulso = !semMovimento && !concluido && de && para;
     pulso.style.display = mostrarPulso ? "" : "none";
+    seta.style.display = semMovimento && temAresta && !concluido ? "" : "none";
     rotulo.style.display = concluido || !de ? "none" : "";
     if (!de || !para) return;
     if (passo.de === passo.para) {

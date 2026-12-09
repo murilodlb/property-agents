@@ -167,3 +167,17 @@ test("ancoraDoRotulo: ao lado de arestas verticais, acima das horizontais, fora 
   assert.equal(r.ancora, "middle");
   assert.ok(r.y < 120);
 });
+
+test("pontaDaSeta: triângulo com a ponta na borda da caixa de destino, apontando de → para", () => {
+  const de = { x: 100, y: 20, largura: 80, altura: 30 };
+  const para = { x: 100, y: 200, largura: 80, altura: 30 };
+  const [ponta, a, b] = calc.pontaDaSeta(de, para, 10);
+  // A ponta toca a borda superior da caixa de destino (y = 200 − 15).
+  assert.ok(Math.abs(ponta[0] - 100) < 1e-9 && Math.abs(ponta[1] - 185) < 1e-9);
+  // A base fica 10 px antes, do lado da origem, simétrica em torno da aresta.
+  assert.ok(Math.abs(a[1] - 175) < 1e-9 && Math.abs(b[1] - 175) < 1e-9);
+  assert.ok(Math.abs(a[0] - 100 + (b[0] - 100)) < 1e-9 && Math.abs(a[0] - b[0]) > 0);
+  // Ao contrário, a ponta vai para a borda inferior da caixa de cima.
+  const [ponta2] = calc.pontaDaSeta(para, de, 10);
+  assert.ok(Math.abs(ponta2[1] - 35) < 1e-9);
+});
