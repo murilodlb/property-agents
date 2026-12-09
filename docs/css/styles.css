@@ -1440,3 +1440,104 @@ h2 {
     font-size: 12px;
   }
 }
+
+/* Task 10: financiamento e tour das oportunidades */
+
+.fin-aviso,
+.fin-nota,
+.fin-erro {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  border-radius: 8px;
+  border: 1px solid var(--borda);
+}
+
+.fin-aviso {
+  border-color: var(--destaque);
+}
+
+.fin-nota {
+  color: var(--texto-suave);
+}
+
+.fin-erro {
+  color: var(--pvp-muito-acima);
+  border-color: var(--pvp-muito-acima);
+}
+
+#aba-fin .campo input[type="range"] {
+  width: 100%;
+  accent-color: var(--destaque);
+}
+
+#aba-fin input[type="number"] {
+  width: 100%;
+  padding: 7px 8px;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+#aba-fin .fin-resumo {
+  margin-top: 12px;
+}
+
+.fin-subtitulo {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.fin-desembolso {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--destaque);
+}
+
+.fin-grafico {
+  position: relative;
+  height: 180px;
+  margin-top: 14px;
+}
+
+.tour-faixa {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-color: var(--destaque);
+}
+
+.tour-faixa[hidden] {
+  display: none;
+}
+
+.tour-texto {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tour-faixa .btn {
+  width: auto;
+  margin: 0;
+  padding: 5px 12px;
+}
+
+#btn-tour:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

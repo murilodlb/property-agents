@@ -4,6 +4,7 @@ import { emitir, estado } from "./main.js";
 import { posicoesVisuais } from "./layout.js";
 import { pegadaQuadrada } from "./sol.js";
 import { criarCamadasSol } from "./mapa-sol.js";
+import { rodarTour } from "./tour.js";
 
 const ESTILOS = [
   "https://tiles.openfreemap.org/styles/dark",
@@ -257,7 +258,8 @@ function modoAlternativo(container) {
     aplicarSol: nada,
     mostrarVolume: nada,
     posicaoDe: (im) => ({ lat: im.lat, lon: im.lon }),
-    tour: () => nada,
+    tour: (lista, aoMudar, aoEncerrar) =>
+      rodarTour({ lista, aoMudar, aoEncerrar, voarPara: nada, automatico: !reduzirMovimento() }),
   };
 }
 
@@ -405,9 +407,11 @@ export async function criarMapa(container) {
     /** Posição de exibição ({ lat, lon }) do imóvel, a mesma das colunas. */
     posicaoDe,
 
-    /** Implementado na Task 10 (tour guiado); devolve a função de cancelar. Sem efeito por ora. */
-    tour() {
-      return () => {};
+    /** Tour guiado (ver tour.js): devolve `cancelar()`, com `anterior()`/`proximo()`. */
+    tour(lista, aoMudar, aoEncerrar) {
+      return rodarTour({
+        lista, aoMudar, aoEncerrar, map, voarPara: (im) => this.voarPara(im), automatico: !reduzirMovimento(),
+      });
     },
 
     /** Instância MapLibre, para as camadas das próximas tarefas. */

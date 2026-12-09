@@ -2,6 +2,8 @@
 import { corPvp, criarMapa } from "./mapa.js";
 import { criarPainel } from "./painel.js";
 import { criarAbaSol } from "./aba-sol.js";
+import { criarAbaFin } from "./aba-fin.js";
+import { criarTour } from "./tour.js";
 import { criarBarraSolar } from "./barra-solar.js";
 
 /** Hoje no fuso fixo do RN (UTC−3), como "AAAA-MM-DD". */
@@ -108,6 +110,15 @@ async function iniciar() {
   // Simulador solar: a aba Sol ouve "selecao" antes da barra, que então emite "sol".
   let barraSolar = null;
   criarAbaSol({ estado, ouvir, posicaoDe: posicaoDoImovel, aoMudarAndares: () => barraSolar?.emitirSol() });
+  criarAbaFin({ ouvir });
+  criarTour({
+    estado,
+    emitir,
+    ouvir,
+    obterMapa: () => mapa,
+    botaoEl: document.getElementById("btn-tour"),
+    containerEl: document.getElementById("mapa-secao"),
+  });
   ouvir("sol", ({ dataISO, pos }) => {
     mapa?.aplicarSol(pos);
     mapa?.mostrarVolume(estado.selecionado, estado.andares, pos, dataISO);
