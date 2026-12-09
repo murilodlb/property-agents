@@ -12,7 +12,15 @@ property-agents/
 │   ├── Lista_imoveis_RN.csv          # Catálogo oficial da Caixa Econômica Federal (RN)
 │   ├── agencies_snapshot.csv         # Snapshot offline dos anúncios das imobiliárias locais
 │   ├── scrape_real_properties.py     # Pipeline reproduzível de coleta, limpeza e deduplicação
-│   └── real_properties.csv           # Base consolidada e limpa (801 imóveis reais únicos)
+│   ├── real_properties.csv           # Base consolidada e limpa (800 imóveis reais únicos)
+│   ├── geocode_properties.py         # Geocodificação via Nominatim (1 req/s, com cache em disco)
+│   ├── geocode_queries.json          # Cache das consultas ao Nominatim
+│   └── geocode_cache.csv             # Latitude, longitude e precisão (rua/bairro/cidade) por imóvel
+├── docs/                             # Dashboard 3D estático publicado no GitHub Pages (seção 7)
+│   ├── index.html                    # Página única: mapa 3D, painéis e Arena dos agentes
+│   ├── css/styles.css                # Tema escuro e layout responsivo
+│   ├── js/                           # Módulos ES sem etapa de build (mapa, sol, financiamento, replay)
+│   └── data/                         # imoveis.json e benchmark.json gerados por src/export_site.py
 ├── mcp_server/
 │   └── server.py                     # Servidor FastMCP ('imoveis-rn') com 9 ferramentas PT-BR
 ├── notebooks/
@@ -31,12 +39,18 @@ property-agents/
 │   ├── schema.py                     # Contratos Pydantic v2 (executions.jsonl, juiz e CSV)
 │   ├── judge.py                      # Juiz Frontier com acesso read-only ao servidor MCP
 │   ├── metrics.py                    # Pipeline das 60 execuções (automático + Juiz MCP)
-│   └── report.py                     # Relatórios consolidados e CSV de auditoria manual
+│   ├── report.py                     # Relatórios consolidados e CSV de auditoria manual
+│   ├── geo.py                        # Posição solar, insolação por fachada e distâncias (RN, UTC−3)
+│   └── export_site.py                # Gera docs/data/*.json e a referência dos testes JS
 ├── tests/
 │   ├── test_catalog_and_mcp.py       # Testes unitários do catálogo e das 9 ferramentas MCP
 │   ├── test_judge_calibration.py     # Suíte de calibração (10 casos controlados + MCP real)
 │   ├── test_metrics_pipeline.py      # Testes ponta a ponta de JSONL, métricas, resume e report
-│   └── test_agents.py                # Testes offline dos 3 grafos (LLM falso + MCP real)
+│   ├── test_agents.py                # Testes offline dos 3 grafos (LLM falso + MCP real)
+│   ├── test_geo*.py / test_geocode.py / test_export_site.py  # Geo, geocodificação e exportação
+│   └── js/                           # Testes do dashboard (node --test), sem navegador
+├── tools/
+│   └── track_usage.py                # Relatório de uso de tokens do desenvolvimento (dev/cost/)
 ├── .env.example                      # Modelo de variáveis de ambiente para o Juiz Frontier
 ├── pyproject.toml                    # Dependências (uv), pytest, ruff e pyright
 └── README.md
@@ -46,7 +60,7 @@ property-agents/
 
 ## 2. Catálogo Real do RN (`data/real_properties.csv`)
 
-- **Total de registros:** **801 imóveis reais únicos** (`616` da Caixa + `185` de imobiliárias locais de Natal e Região Metropolitana).
+- **Total de registros:** **800 imóveis reais únicos** (`616` da Caixa + `184` de imobiliárias locais de Natal e Região Metropolitana).
 - **Cobertura:** `100%` dos imóveis possuem `area_m2 > 0` e `price_per_m2` válido. Terrenos possuem `bedrooms=0`, `bathrooms=0` e `garage_spots=0`; colunas mortas (`condo_fee_brl`, `iptu_brl`) foram removidas e `accepts_financing` preserva `True`, `False` (Caixa) ou `<NA>` (imobiliárias).
 - **Metodologia de Valuation (Mediana Hierárquica em 4 Níveis, `MIN_GROUP_SIZE = 5`):**
   1. `bairro_segmento`: `(segmento_mercado, cidade, bairro, tipo_imovel)`
@@ -81,6 +95,13 @@ O servidor `FastMCP("imoveis-rn")` expõe **9 ferramentas 100% em português (PT
 | `localizar_imovel` | Retorna latitude, longitude e `precisao_geo` (`rua`, `bairro` ou `cidade`) de um `imovel_id`, com aviso quando o ponto é aproximado. |
 | `buscar_proximos` | Lista os 5 imóveis mais próximos (com `distancia_km`) num raio de até 50 km em torno de um imóvel **ou** de um ponto `latitude`/`longitude` dentro do RN; aceita `tipo_imovel` e `preco_maximo`. |
 | `insolacao_imovel` | Para um imóvel e uma data (`AAAA-MM-DD`), retorna nascer/pôr do Sol, duração do dia, elevação máxima e horas de sol por fachada (norte/leste/sul/oeste); com `hora` (`HH:MM`, UTC−3) inclui azimute e elevação do Sol. Estimativa geométrica a céu aberto. |
+
+Recursos MCP:
+
+| Recurso | Conteúdo |
+|---|---|
+| `estoque://esquema` | Esquema dos campos, as 6 ferramentas do benchmark e a metodologia de valuation. É o texto que fundamenta o *system prompt* dos agentes e **não mudou** com o dashboard. |
+| `estoque://esquema-geo` | Documentação das 3 ferramentas geoespaciais e dos campos de localização (`latitude`, `longitude`, `precisao_geo`), com o limite declarado: o catálogo não registra a orientação solar do imóvel. |
 
 **Benchmark preservado:** os agentes LangGraph usam **apenas as 6 ferramentas originais** (lista de permissão `BENCHMARK_TOOL_NAMES` em `src/agents/mcp_tools.py`), e o recurso `estoque://esquema` que fundamenta seus prompts não foi alterado; a documentação das ferramentas geoespaciais fica em `estoque://esquema-geo`.
 
@@ -278,3 +299,52 @@ Para rodar todas as arquiteturas presentes na `main`, o Juiz MCP e o relatório 
 `https://colab.research.google.com/github/murilodlb/property-agents/blob/main/notebooks/colab_benchmark_gpu.ipynb`
 
 > **Dica:** defina `GEMINI_API_KEY` (ou configure nos **Secrets** do Colab) na primeira célula de código antes de executar.
+
+---
+
+## 7. Dashboard 3D (GitHub Pages)
+
+A pasta `docs/` é um site estático — **Imóveis RN ao Sol** — que mostra o catálogo e o benchmark sem servidor, sem chave de API e sem etapa de build (HTML + módulos ES, MapLibre GL JS 4.7.1 e Chart.js 4.4.1 por CDN com versão fixa). Todo número exibido vem de `docs/data/*.json`.
+
+**O que a página mostra:**
+
+- **Mapa 3D dos 800 imóveis** sobre o mapa base do OpenStreetMap (OpenFreeMap): cada imóvel é um ponto com uma coluna; a cor é o P/VP de mercado (abaixo / na média / acima da mediana de referência) e a altura é o preço por m². Imóveis com localização aproximada aparecem translúcidos e espalhados em espiral para não se sobreporem.
+- **Filtros** (cidade, tipo, segmento, preço máximo, quartos, financiamento) com contador e histograma do preço por m².
+- **Ficha do imóvel** com os números do anúncio, a comparação com o mercado e duas abas:
+  - **Sol:** nascer e pôr do Sol, duração do dia, andares simulados e rosa de insolação por fachada. No mapa, o volume do imóvel em escala real, a sombra, o arco do Sol no dia e a luz da cena acompanham a **barra solar** (data, atalhos de equinócio e solstícios, horário e reprodução do dia em 20 s).
+  - **Financiamento:** simulação SAC ou PRICE (entrada, prazo, juros), custos de aquisição e gráfico das parcelas, com o bloqueio dos imóveis da Caixa que não aceitam financiamento.
+- **Tour das oportunidades:** voo guiado pelos 5 imóveis de menor P/VP, preferindo os localizados na rua.
+- **Arena dos agentes:** cartões e gráfico de acerto × custo das três arquiteturas, a matriz por categoria e um **replay animado** da comunicação (usuário, agentes, servidor MCP) nas 20 perguntas, com as três arquiteturas no mesmo relógio.
+
+A página respeita `prefers-reduced-motion` (sem voos, sem animação do dia e replay passo a passo) e, no celular, os painéis viram gavetas.
+
+**Regenerar os dados** (a geocodificação consulta o Nominatim a 1 requisição por segundo e reaproveita o cache em `data/geocode_queries.json`):
+
+```bash
+uv run python data/geocode_properties.py   # data/geocode_cache.csv
+uv run python -m src.export_site           # docs/data/imoveis.json, docs/data/benchmark.json e tests/js/referencia.json
+```
+
+**Ver localmente:**
+
+```bash
+python3 -m http.server 8765 --directory docs
+# abra http://localhost:8765/
+```
+
+Todos os caminhos são relativos: servindo a raiz do repositório (`python3 -m http.server 8766`) a página também abre em `http://localhost:8766/docs/`, como no subcaminho do GitHub Pages.
+
+**Testes do dashboard** (Node 21 ou mais recente, pelo *glob* no `--test`; sem dependências):
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
+**Publicar:** ativar o GitHub Pages é uma configuração manual do repositório — *Settings → Pages → Deploy from a branch → `main` / `/docs`*. A página fica em `https://murilodlb.github.io/property-agents/`.
+
+**Limitações declaradas:**
+
+- **Precisão da geocodificação:** dos 800 imóveis, **165** estão localizados na rua, **458** no centro do bairro e **177** no centro da cidade. Os dois últimos grupos aparecem translúcidos e espalhados em espiral; a posição exibida não é o endereço.
+- **Altura hipotética:** o catálogo não informa a altura nem o número de andares. Na aba Sol o número de andares é uma hipótese do usuário (3 m por andar; padrão: 1 para casa, 8 para apartamento, 0 para terreno), e a pegada do volume é um quadrado com lado igual à raiz da área (entre 4 e 40 m).
+- **Sombra sem vizinhos nem relevo:** o Sol e a sombra são calculados a céu aberto, com fachadas alinhadas aos pontos cardeais; prédios vizinhos e o terreno não são considerados.
+- **Tempo por passo estimado no replay:** a ordem e o conteúdo das mensagens vêm dos registros do benchmark, mas a duração de cada passo é a latência total da execução dividida igualmente entre os passos, e o retorno das ferramentas não foi gravado.
