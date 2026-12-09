@@ -1,22 +1,11 @@
 // Barra do simulador solar: data, atalhos, horário com nascer/pôr no trilho, reproduzir e leitura.
 // Dona de `estado.dataISO` e `estado.minutos`; emite "sol" com { dataISO, minutos, pos }.
+import { aoMudarMovimento, h, reduzMovimento } from "./dom.js";
 import { dataNoRN, posicaoSolar, resumoSolar } from "./sol.js";
 import { fracaoDoDia, horario, minutosDoHorario } from "./sol-visual.js";
 
 const DURACAO_DIA_MS = 20000;
 const MINUTOS_NO_DIA = 1440;
-
-/** Cria um elemento: `h("button", { class: "x", onclick }, "texto", filho)`. */
-function h(tag, attrs = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  el.append(...filhos.filter((f) => f != null));
-  return el;
-}
 
 /**
  * Monta a barra em `corpoEl`. `posicaoAtual()` devolve { lat, lon } do imóvel selecionado
@@ -29,7 +18,6 @@ export function criarBarraSolar({ corpoEl, estado, emitir, ouvir, posicaoAtual }
     [`${ano}-06-21`, "Solstício de junho (21 jun)"],
     [`${ano}-12-21`, "Solstício de dezembro (21 dez)"],
   ];
-  const menosMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const campoData = h("input", { type: "date", id: "sb-data", value: estado.dataISO, required: true });
   const botoesAtalho = atalhos.map(([data, rotulo]) =>
@@ -105,8 +93,8 @@ export function criarBarraSolar({ corpoEl, estado, emitir, ouvir, posicaoAtual }
     botaoPlay.setAttribute("aria-pressed", String(tocando));
     botaoPlay.setAttribute("aria-label", tocando ? "Pausar a animação do dia" : "Reproduzir o dia (20 s)");
     botaoPlay.dataset.estado = tocando ? "pausar" : "reproduzir";
-    botaoPlay.disabled = menosMovimento.matches;
-    botaoPlay.title = menosMovimento.matches
+    botaoPlay.disabled = reduzMovimento();
+    botaoPlay.title = reduzMovimento()
       ? "Animação desativada: o sistema pede menos movimento. Use o controle de horário."
       : botaoPlay.getAttribute("aria-label");
   }
@@ -130,7 +118,7 @@ export function criarBarraSolar({ corpoEl, estado, emitir, ouvir, posicaoAtual }
   }
 
   function reproduzir() {
-    if (menosMovimento.matches) return;
+    if (reduzMovimento()) return;
     acumulado = estado.minutos;
     anterior = performance.now();
     quadro = requestAnimationFrame(passo);
@@ -138,7 +126,7 @@ export function criarBarraSolar({ corpoEl, estado, emitir, ouvir, posicaoAtual }
   }
 
   botaoPlay.addEventListener("click", () => (quadro == null ? reproduzir() : pausar()));
-  menosMovimento.addEventListener("change", () => (menosMovimento.matches ? pausar() : rotularPlay()));
+  aoMudarMovimento(() => (reduzMovimento() ? pausar() : rotularPlay()));
 
   // ---------- Controles ----------
 

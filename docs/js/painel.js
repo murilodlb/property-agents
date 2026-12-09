@@ -1,5 +1,6 @@
 // Painel de filtros e ficha do imóvel. Sem acesso a `document`/`window` no escopo de topo,
 // para que `filtrar` possa ser testada em Node.
+import { h } from "./dom.js";
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const inteiro = new Intl.NumberFormat("pt-BR");
@@ -55,19 +56,6 @@ function mediana(valores) {
   const v = [...valores].sort((a, b) => a - b);
   const m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
-}
-
-/** Cria um elemento: `h("button", { class: "x", onclick }, "texto", filho)`. */
-function h(tag, attrs = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else if (k === "texto") el.textContent = v;
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  el.append(...filhos.filter((f) => f != null));
-  return el;
 }
 
 function opcoes(lista, valor) {

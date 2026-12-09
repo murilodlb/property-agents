@@ -5,22 +5,12 @@ import {
   formatarSegundos, fronteiraAnterior, nomeCategoria, nomeDoNo, proximaFronteira, rotuloDoPasso,
 } from "./arena-calc.js";
 import { criarGrafo } from "./arena-grafo.js";
+import { aoMudarMovimento, h, reduzMovimento } from "./dom.js";
 
 const VELOCIDADES = [0.5, 1, 2, 4];
 const NOMES_VEREDITO = { correta: "Correta", parcial: "Parcial", incorreta: "Incorreta", alucinacao: "Alucinação" };
 const inteiro = new Intl.NumberFormat("pt-BR");
 const textoVelocidade = (v) => `${String(v).replace(".", ",")}×`;
-
-function h(tag, attrs = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  el.append(...filhos.filter((f) => f != null));
-  return el;
-}
 
 /** Botões numerados das perguntas, agrupados por categoria, com um ponto por sistema. */
 function criarSeletor(benchmark, aoEscolher) {
@@ -108,8 +98,7 @@ function criarColuna(sistema, benchmark, deps) {
       return h("button", {
         type: "button", class: "citado-btn", title: `Ver ${id} no mapa`,
         onclick: () => {
-          const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          document.getElementById("mapa-secao")?.scrollIntoView({ behavior: reduzir ? "auto" : "smooth" });
+          document.getElementById("mapa-secao")?.scrollIntoView({ behavior: reduzMovimento() ? "auto" : "smooth" });
           deps.emitir("selecao", im);
         },
       }, id);
@@ -174,7 +163,6 @@ export function corArq(id) {
  * um imóvel citado ao mapa.
  */
 export function criarReplay(container, benchmark, deps) {
-  const movimento = matchMedia("(prefers-reduced-motion: reduce)");
   const relogio = { t: 0, max: 1, tocando: false, velocidade: 1, anterior: 0, quadro: 0 };
   let pergunta = null;
 
@@ -211,7 +199,7 @@ export function criarReplay(container, benchmark, deps) {
   const leitura = h("output", { class: "lt-leitura" });
 
   const execucoes = () => benchmark.sistemas.map((s) => pergunta.execucoes[s.id]);
-  const semMovimento = () => movimento.matches;
+  const semMovimento = reduzMovimento;
 
   function desenhar() {
     for (const c of colunas) c.desenhar(relogio.t, semMovimento());
@@ -304,7 +292,7 @@ export function criarReplay(container, benchmark, deps) {
       h("strong", {}, "Sobre a animação: "), benchmark.nota_fidelidade),
   );
 
-  movimento.addEventListener("change", () => {
+  aoMudarMovimento(() => {
     if (semMovimento()) pausar();
     desenhar();
     atualizarBotoes();

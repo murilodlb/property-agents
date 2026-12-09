@@ -1,8 +1,7 @@
 // Tour das oportunidades: escolha dos imóveis, percurso temporizado no mapa e faixa de controle.
+import { reduzMovimento } from "./dom.js";
 
 const INTERVALO_MS = 5000;
-
-const reduzMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Os `n` imóveis de menor P/VP (não nulo) com localização na rua; completa com bairro se faltar. */
 export function escolherTour(imoveis, n = 5) {

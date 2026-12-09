@@ -1,5 +1,6 @@
 // Arena dos agentes: cartões por arquitetura, gráficos, matriz por categoria e o replay animado.
 import { nomeCategoria } from "./arena-calc.js";
+import { h } from "./dom.js";
 import { corArq, criarReplay } from "./arena-replay.js";
 
 const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -7,17 +8,6 @@ const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const umaCasa = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const decimal2 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const token = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
-
-function h(tag, attrs = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  el.append(...filhos.filter((f) => f != null));
-  return el;
-}
 
 function textoIntroducao(benchmark) {
   const nPerguntas = benchmark.perguntas.length;

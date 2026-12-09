@@ -1,5 +1,6 @@
 // Mapa 3D (MapLibre): colunas dos imóveis, edifícios do OSM, seleção e enquadramentos.
 // Usa o global `maplibregl` carregado por <script> no index.html.
+import { reduzMovimento } from "./dom.js";
 import { emitir, estado } from "./main.js";
 import { posicoesVisuais } from "./layout.js";
 import { pegadaQuadrada } from "./sol.js";
@@ -56,7 +57,6 @@ const EXPR_COR_PVP = [
 ];
 
 const colecao = (features) => ({ type: "FeatureCollection", features });
-const reduzirMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Escurece e dessaturar o mapa base para que só os dados tenham cor (figura-fundo). */
 function harmonizarBase(map) {
@@ -259,7 +259,7 @@ function modoAlternativo(container) {
     mostrarVolume: nada,
     posicaoDe: (im) => ({ lat: im.lat, lon: im.lon }),
     tour: (lista, aoMudar, aoEncerrar) =>
-      rodarTour({ lista, aoMudar, aoEncerrar, voarPara: nada, automatico: !reduzirMovimento() }),
+      rodarTour({ lista, aoMudar, aoEncerrar, voarPara: nada, automatico: !reduzMovimento() }),
   };
 }
 
@@ -294,13 +294,13 @@ export async function criarMapa(container) {
   const p95 = () => estado.meta?.estatisticas?.preco_m2_p95 ?? 1;
   const camadasSol = criarCamadasSol(map, container, posicaoDe);
 
-  const mover = (opcoes) => (reduzirMovimento() ? map.jumpTo(opcoes) : map.flyTo(opcoes));
+  const mover = (opcoes) => (reduzMovimento() ? map.jumpTo(opcoes) : map.flyTo(opcoes));
 
   function enquadrar(alvo) {
     if (alvo === "rn") {
       const largo = container.clientWidth >= 820;
       const padding = largo ? { top: 40, bottom: 140, left: 340, right: 40 } : 24;
-      const duration = reduzirMovimento() ? 0 : 1800;
+      const duration = reduzMovimento() ? 0 : 1800;
       map.fitBounds(LIMITES_RN, { pitch: 45, bearing: 0, padding, duration });
     } else {
       mover({ ...VISTA_NATAL, duration: 1800 });
@@ -410,7 +410,7 @@ export async function criarMapa(container) {
     /** Tour guiado (ver tour.js): devolve `cancelar()`, com `anterior()`/`proximo()`. */
     tour(lista, aoMudar, aoEncerrar) {
       return rodarTour({
-        lista, aoMudar, aoEncerrar, map, voarPara: (im) => this.voarPara(im), automatico: !reduzirMovimento(),
+        lista, aoMudar, aoEncerrar, map, voarPara: (im) => this.voarPara(im), automatico: !reduzMovimento(),
       });
     },
 

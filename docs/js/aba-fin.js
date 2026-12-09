@@ -1,21 +1,11 @@
 // Aba "Financiamento" da ficha: parâmetros, resultado da simulação e gráfico das parcelas.
+import { h } from "./dom.js";
 import { serieParcelas, simular } from "./financiamento.js";
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const PADRAO = { entrada_pct: 20, prazo_meses: 360, taxa_juros_anual_pct: 10.5, sistema: "SAC" };
 const PONTOS_GRAFICO = 60;
 const NOTA_SEM_INFORMACAO = "O anúncio não informa se aceita financiamento; simulação estimada.";
-
-function h(tag, attrs = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  el.append(...filhos.filter((f) => f != null));
-  return el;
-}
 
 const item = (rotulo, valor) => h("div", { class: "ficha-num" }, h("dt", {}, rotulo), h("dd", {}, valor));
 const textoPrazo = (meses) =>

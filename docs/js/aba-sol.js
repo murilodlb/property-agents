@@ -1,4 +1,5 @@
 // Aba "Sol" da ficha: resumo do dia, andares simulados e rosa de insolação por fachada.
+import { h } from "./dom.js";
 import { resumoSolar } from "./sol.js";
 import { caminhoDaPetala, petalasDaRosa, pontoNoSvg } from "./sol-visual.js";
 
@@ -9,17 +10,6 @@ const NOMES = { norte: "norte", leste: "leste", sul: "sul", oeste: "oeste" };
 const ROSA = { largura: 300, altura: 240, raio: 70, agulha: 76 };
 // Rótulos: N e S centrados acima/abaixo; L e O alinhados para fora, para caber no SVG.
 const ANCORA = { norte: ["middle", 20], sul: ["middle", 20], leste: ["start", 10], oeste: ["end", 10] };
-
-function h(tag, attrs = {}, ...filhos) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v === true ? "" : v);
-  }
-  el.append(...filhos.filter((f) => f != null));
-  return el;
-}
 
 function s(tag, attrs = {}, texto) {
   const el = document.createElementNS(SVG_NS, tag);
