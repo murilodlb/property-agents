@@ -16,11 +16,11 @@ export function escolherTour(imoveis, n = 5) {
 }
 
 /**
- * Percorre `lista` no mapa: para cada imóvel chama `voarPara` e `aoMudar(imovel, i)` e, no modo
- * automático, espera 5 s. Arrastar ou rolar o mapa cancela. Devolve `cancelar()`, que também
+ * Percorre `lista`: para cada imóvel chama `aoMudar(imovel, i)` e, no modo automático, espera
+ * 5 s. O voo da câmera não é feito aqui: `aoMudar` emite "selecao", e o painel voa até o imóvel. Arrastar ou rolar o mapa cancela. Devolve `cancelar()`, que também
  * traz `anterior()` e `proximo()` (usados sem animação, com prefers-reduced-motion).
  */
-export function rodarTour({ lista, aoMudar, aoEncerrar, voarPara, map, automatico = true }) {
+export function rodarTour({ lista, aoMudar, aoEncerrar, map, automatico = true }) {
   let indice = -1;
   let ativo = true;
   let temporizador = null;
@@ -38,7 +38,6 @@ export function rodarTour({ lista, aoMudar, aoEncerrar, voarPara, map, automatic
     if (!ativo || i < 0 || i >= lista.length) return;
     clearTimeout(temporizador);
     indice = i;
-    voarPara(lista[i]);
     aoMudar(lista[i], i);
     if (!automatico) return;
     temporizador = setTimeout(() => (i + 1 < lista.length ? ir(i + 1) : cancelar()), INTERVALO_MS);
@@ -139,6 +138,13 @@ export function criarTour({ estado, emitir, ouvir, obterMapa, botaoEl, container
     mapaPronto() {
       botaoEl.disabled = false;
       botaoEl.removeAttribute("title");
+    },
+    /** Mapa não carregou: o botão segue desativado, com um texto que explica o motivo. */
+    mapaIndisponivel() {
+      const texto = "Mapa indisponível: o tour precisa do mapa 3D.";
+      botaoEl.disabled = true;
+      botaoEl.title = texto;
+      botaoEl.setAttribute("aria-label", `Tour das oportunidades (${texto})`);
     },
   };
 }

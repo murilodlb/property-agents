@@ -60,3 +60,21 @@ test("faixaDoHistograma: valores todos iguais não dividem por zero", () => {
   assert.ok(r.maximo > r.minimo);
   assert.equal(r.barra(800), 0);
 });
+
+import { localizacaoTexto, urlSegura } from "../../docs/js/painel.js";
+
+test("localizacaoTexto junta só as partes preenchidas", () => {
+  assert.equal(localizacaoTexto({ bairro: "Tirol", cidade: "Natal" }), "Tirol, Natal");
+  assert.equal(localizacaoTexto({ bairro: null, cidade: "Natal" }), "Natal");
+  assert.equal(localizacaoTexto({ bairro: "", cidade: "Natal" }), "Natal");
+  assert.equal(localizacaoTexto({ bairro: "Tirol", cidade: null }), "Tirol");
+  assert.equal(localizacaoTexto({}), "");
+});
+
+test("urlSegura aceita só http(s)", () => {
+  assert.equal(urlSegura("https://x.com/a"), true);
+  assert.equal(urlSegura("http://x.com"), true);
+  assert.equal(urlSegura("javascript:alert(1)"), false);
+  assert.equal(urlSegura(""), false);
+  assert.equal(urlSegura(null), false);
+});

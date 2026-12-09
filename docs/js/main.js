@@ -145,6 +145,7 @@ async function iniciar() {
 
   mapa = await mapaPronto;
   if (!mapa) {
+    tour.mapaIndisponivel();
     mostrarAviso("Não foi possível carregar o mapa 3D. Os filtros e a Arena continuam disponíveis.");
     return;
   }

@@ -275,7 +275,7 @@ function modoAlternativo(container) {
     mostrarVolume: nada,
     posicaoDe: (im) => ({ lat: im.lat, lon: im.lon }),
     tour: (lista, aoMudar, aoEncerrar) =>
-      rodarTour({ lista, aoMudar, aoEncerrar, voarPara: nada, automatico: !reduzMovimento() }),
+      rodarTour({ lista, aoMudar, aoEncerrar, automatico: !reduzMovimento() }),
   };
 }
 
@@ -436,7 +436,7 @@ export async function criarMapa(container) {
     /** Tour guiado (ver tour.js): devolve `cancelar()`, com `anterior()`/`proximo()`. */
     tour(lista, aoMudar, aoEncerrar) {
       return rodarTour({
-        lista, aoMudar, aoEncerrar, map, voarPara: (im) => this.voarPara(im), automatico: !reduzMovimento(),
+        lista, aoMudar, aoEncerrar, map, automatico: !reduzMovimento(),
       });
     },
 

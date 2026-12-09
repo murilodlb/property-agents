@@ -31,6 +31,12 @@ const PRECISAO = {
   cidade: "Localização aproximada: cidade",
 };
 
+/** "Bairro, Cidade" só com as partes preenchidas (há imóveis sem bairro). */
+export const localizacaoTexto = (im) => [im.bairro, im.cidade].filter((p) => !vazio(p)).join(", ");
+
+/** true só para endereços http(s); evita `javascript:` e similares em links vindos dos dados. */
+export const urlSegura = (url) => typeof url === "string" && /^https?:\/\//.test(url);
+
 const vazio = (v) => v == null || v === "";
 
 /** Aplica os filtros `f` ({ cidade, tipo, segmento, precoMax, quartosMin, financiamento }); valores vazios ou nulos não filtram. */
@@ -323,7 +329,7 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
     const fonte = im.segmento === "caixa" ? "Caixa" : im.fonte;
     corpoFicha.replaceChildren(
       h("h3", { class: "ficha-titulo" }, im.titulo),
-      h("p", { class: "ficha-sub" }, `${im.tipo[0].toUpperCase()}${im.tipo.slice(1)} · ${im.bairro}, ${im.cidade}`),
+      h("p", { class: "ficha-sub" }, `${im.tipo[0].toUpperCase()}${im.tipo.slice(1)} · ${localizacaoTexto(im)}`),
       h("p", { class: "ficha-selos" },
         h("span", { class: "selo" }, fonte),
         h("span", { class: `selo${im.precisao_geo === "rua" ? "" : " selo-aprox"}` }, PRECISAO[im.precisao_geo] ?? "")),
@@ -335,7 +341,7 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
         numero("Banheiros", im.banheiros ?? "—"),
         numero("Vagas", im.vagas ?? "—")),
       blocoValuation(im),
-      im.url
+      urlSegura(im.url)
         ? h("a", { class: "ficha-link", href: im.url, target: "_blank", rel: "noopener" }, "Ver anúncio original ↗")
         : null,
       ...abas(),
