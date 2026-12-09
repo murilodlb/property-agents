@@ -189,6 +189,8 @@ export function criarReplay(container, benchmark, deps) {
     ...velocidades);
   const trilho = h("input", {
     type: "range", class: "lt-trilho", min: 0, step: 0.01, value: 0, "aria-label": "Instante do replay",
+    // Pausa já ao tocar no trilho: sem isso o relógio arrasta o polegar para longe do dedo.
+    onpointerdown: () => pausar(),
     oninput: () => {
       pausar();
       relogio.t = Number(trilho.value);
