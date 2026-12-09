@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from tools.track_usage import agregar, renderizar
+from tools.track_usage import agregar, projeto_padrao, renderizar
 
 
 def _linha(**kw):
@@ -59,3 +59,13 @@ def test_compactacao_no_fim_de_um_arquivo_nao_esconde_a_do_proximo(tmp_path: Pat
     a.write_text(_linha(type="system", subtype="compact_boundary"))
     b.write_text(_linha(type="system", subtype="compact_boundary"))
     assert agregar([a, b])["compactacoes"] == 2
+
+
+def test_projeto_padrao_deriva_do_cwd(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    alvo = tmp_path / "Meu Projeto" / "a_b.c"
+    alvo.mkdir(parents=True)
+    esperado = "-" + str(alvo.resolve()).lstrip("/").replace("/", "-")
+    esperado = "".join(c if c.isalnum() or c == "-" else "-" for c in esperado)
+    assert projeto_padrao(alvo) == tmp_path / ".claude" / "projects" / esperado
+    assert projeto_padrao(alvo).name.endswith("Meu-Projeto-a-b-c")

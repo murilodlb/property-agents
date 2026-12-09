@@ -5,12 +5,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-PROJETO_PADRAO = (
-    Path.home() / ".claude" / "projects" / "-Users-morsinaldo-Desktop-Trabalho-3-property-agents"
-)
+
+def projeto_padrao(cwd: Path | None = None) -> Path:
+    """Pasta de transcripts do Claude Code para ``cwd``: caracteres não alfanuméricos viram '-'."""
+    nome = re.sub(r"[^A-Za-z0-9]", "-", str((cwd or Path.cwd()).resolve()))
+    return Path.home() / ".claude" / "projects" / nome
+
+
 CAMPOS = {
     "entrada": "input_tokens",
     "saida": "output_tokens",
@@ -105,11 +110,15 @@ def renderizar(r: dict, precos: dict[str, float] | None) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--projeto", type=Path, default=PROJETO_PADRAO)
+    ap.add_argument(
+        "--projeto", type=Path, default=None, help="padrão: derivado do diretório atual"
+    )
     ap.add_argument("--saida", type=Path, default=Path("dev/cost/usage.md"))
     for nome in CAMPOS:
         ap.add_argument(f"--preco-{nome.replace('_', '-')}", type=float, default=None)
     args = ap.parse_args()
+    if args.projeto is None:
+        args.projeto = projeto_padrao()
     valores = {k: getattr(args, f"preco_{k}") for k in CAMPOS}
     precos = valores if all(v is not None for v in valores.values()) else None
     relatorio = renderizar(agregar(sorted(args.projeto.rglob("*.jsonl"))), precos)
