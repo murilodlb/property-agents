@@ -63,6 +63,8 @@ function desenharRosa(resumo) {
  */
 export function criarAbaSol({ estado, ouvir, posicaoDe, aoMudarAndares }) {
   let atual = null;
+  // Imóvel a que `estado.andares` se refere: re-selecionar o mesmo não desfaz a escolha do usuário.
+  let idDosAndares = null;
 
   function desenhar(im, dataISO) {
     const painel = document.getElementById("aba-sol");
@@ -70,7 +72,8 @@ export function criarAbaSol({ estado, ouvir, posicaoDe, aoMudarAndares }) {
     const local = im.lat != null && im.lon != null ? posicaoDe(im) : null;
     if (!local) {
       painel.replaceChildren(h("p", { class: "ficha-suave" }, "Imóvel sem localização: não há como simular o Sol."));
-      atual = null;
+      // Guardado como desenhado (sem agulha): os ticks de "sol" não refazem o parágrafo.
+      atual = { id: im.id, dataISO, agulha: null };
       return;
     }
     const resumo = resumoSolar(dataISO, local.lat, local.lon);
@@ -115,7 +118,7 @@ export function criarAbaSol({ estado, ouvir, posicaoDe, aoMudarAndares }) {
   }
 
   function girarAgulha(pos) {
-    if (!atual) return;
+    if (!atual?.agulha) return;
     const [cx, cy] = [ROSA.largura / 2, ROSA.altura / 2];
     atual.agulha.setAttribute("transform", `rotate(${pos.azimute.toFixed(1)} ${cx} ${cy})`);
     atual.agulha.classList.toggle("abaixo", pos.elevacao <= 0);
@@ -124,7 +127,10 @@ export function criarAbaSol({ estado, ouvir, posicaoDe, aoMudarAndares }) {
   ouvir("selecao", (im) => {
     atual = null;
     if (!im) return;
-    estado.andares = ANDARES_PADRAO[im.tipo] ?? 1;
+    if (im.id !== idDosAndares) {
+      estado.andares = ANDARES_PADRAO[im.tipo] ?? 1;
+      idDosAndares = im.id;
+    }
     desenhar(im, estado.dataISO);
   });
 

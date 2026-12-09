@@ -129,6 +129,9 @@ export function criarCamadasSol(map, container, posicaoDe) {
   container.after(ceu);
 
   let ultimaPos = null;
+  // Chaves do que já está no mapa: cada evento "sol" (um por quadro na reprodução do dia) só
+  // repassa ao MapLibre o que mudou.
+  const feito = { luz: "", chao: "", fase: "", fixo: null, sombra: "", sol: "", colunaVisivel: true };
   let arco = { chave: "", features: [] };
 
   function pintarCeu() {
@@ -137,14 +140,24 @@ export function criarCamadasSol(map, container, posicaoDe) {
     ceu.style.background = tinta.fundo;
     ceu.style.opacity = String(tinta.opacidade);
     ceu.dataset.fase = tinta.fase;
-    if (typeof map.setSky === "function") map.setSky(CEU_MAPA[tinta.fase]);
+    if (tinta.fase !== feito.fase && typeof map.setSky === "function") map.setSky(CEU_MAPA[tinta.fase]);
+    feito.fase = tinta.fase;
   }
   map.on("rotate", pintarCeu);
 
   function colunaSelecionadaVisivel(visivel) {
+    if (visivel === feito.colunaVisivel) return;
+    feito.colunaVisivel = visivel;
     for (const id of CAMADAS_COLUNA_SELECIONADA) {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visivel ? "visible" : "none");
     }
+  }
+
+  /** `setData` na fonte `id` só quando `chave` difere da última enviada para ela. */
+  function trocarDados(id, chave, features) {
+    if (feito[id] === chave) return;
+    feito[id] = chave;
+    map.getSource(`sel-${id}`).setData(colecao(features()));
   }
 
   return {
@@ -152,14 +165,23 @@ export function criarCamadasSol(map, container, posicaoDe) {
     aplicarSol(pos) {
       ultimaPos = pos;
       const luz = corDaLuz(pos.elevacao);
-      map.setLight({
-        anchor: "map",
-        position: posicaoDaLuz(pos),
-        color: luz.cor,
-        intensity: luz.intensidade,
-      });
-      map.setPaintProperty("sel-chao", "fill-color", luz.cor);
-      map.setPaintProperty("sel-chao", "fill-opacity", luz.dia ? 0.05 + 0.18 * luz.intensidade : 0.03);
+      const chaveLuz = `${pos.azimute}|${pos.elevacao}`;
+      if (chaveLuz !== feito.luz) {
+        feito.luz = chaveLuz;
+        map.setLight({
+          anchor: "map",
+          position: posicaoDaLuz(pos),
+          color: luz.cor,
+          intensity: luz.intensidade,
+        });
+      }
+      const opacidadeChao = luz.dia ? 0.05 + 0.18 * luz.intensidade : 0.03;
+      const chaveChao = `${luz.cor}|${opacidadeChao.toFixed(3)}`;
+      if (chaveChao !== feito.chao) {
+        feito.chao = chaveChao;
+        map.setPaintProperty("sel-chao", "fill-color", luz.cor);
+        map.setPaintProperty("sel-chao", "fill-opacity", opacidadeChao);
+      }
       pintarCeu();
     },
 
@@ -167,20 +189,31 @@ export function criarCamadasSol(map, container, posicaoDe) {
     mostrarVolume(imovel, andares, pos, dataISO) {
       const local = imovel ? posicaoDe(imovel) : null;
       if (!local || local.lat == null || local.lon == null) {
-        for (const id of FONTES) map.getSource(id).setData(colecao([]));
-        arco = { chave: "", features: [] };
+        if (feito.fixo !== "") {
+          for (const id of FONTES) map.getSource(id).setData(colecao([]));
+          Object.assign(feito, { fixo: "", sombra: "", sol: "" });
+          arco = { chave: "", features: [] };
+        }
         colunaSelecionadaVisivel(true);
         return;
       }
       colunaSelecionadaVisivel(false);
       const { lat, lon } = local;
-      map.getSource("sel-chao").setData(colecao([poligono(circuloNoChao(lat, lon, RAIO_ARCO_M))]));
       const lado = ladoDaPegada(imovel.area_m2 ?? 0);
       const altura = Math.max(0, andares) * METROS_POR_ANDAR;
-      map.getSource("sel-volume").setData(colecao([poligono(pegadaQuadrada(lat, lon, lado), { altura })]));
+      // Chão e volume só mudam com o imóvel, os andares ou a posição.
+      const fixo = `${imovel.id}|${altura}|${lat}|${lon}`;
+      if (fixo !== feito.fixo) {
+        feito.fixo = fixo;
+        map.getSource("sel-chao").setData(colecao([poligono(circuloNoChao(lat, lon, RAIO_ARCO_M))]));
+        map.getSource("sel-volume").setData(colecao([poligono(pegadaQuadrada(lat, lon, lado), { altura })]));
+      }
 
-      const sombra = altura > 0 ? poligonoSombra(lat, lon, lado, altura, pos) : null;
-      map.getSource("sel-sombra").setData(colecao(sombra ? [poligono(sombra)] : []));
+      const chaveSol = `${fixo}|${pos.azimute}|${pos.elevacao}`;
+      trocarDados("sombra", chaveSol, () => {
+        const sombra = altura > 0 ? poligonoSombra(lat, lon, lado, altura, pos) : null;
+        return sombra ? [poligono(sombra)] : [];
+      });
 
       const chave = `${imovel.id}|${dataISO}|${lat}|${lon}`;
       if (arco.chave !== chave) {
@@ -189,12 +222,11 @@ export function criarCamadasSol(map, container, posicaoDe) {
         map.getSource("sel-arco").setData(colecao(arco.features));
       }
 
-      const sol = [];
-      if (pos.elevacao > 0) {
+      trocarDados("sol", pos.elevacao > 0 ? chaveSol : `${fixo}|noite`, () => {
+        if (pos.elevacao <= 0) return [];
         const p = pontoNoCeu(lat, lon, pos, RAIO_ARCO_M);
-        sol.push(cubo(p.lat, p.lon, LADO_SOL_M, Math.max(0, p.alturaM - LADO_SOL_M / 2)));
-      }
-      map.getSource("sel-sol").setData(colecao(sol));
+        return [cubo(p.lat, p.lon, LADO_SOL_M, Math.max(0, p.alturaM - LADO_SOL_M / 2))];
+      });
     },
   };
 }
