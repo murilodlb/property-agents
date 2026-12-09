@@ -18,6 +18,14 @@ const LADO_ANEL_M = 130;
 const OPACIDADE = { rua: 1, aprox: 0.6, esmaecida: 0.25 };
 const COR_DESTAQUE = "#f2c14e";
 const COR_FUNDO = "#0e1116";
+// Nomes acessíveis dos controles do MapLibre em português (o padrão da biblioteca é inglês).
+const LOCALE_MAPA = {
+  "Map.Title": "Mapa 3D dos imóveis",
+  "NavigationControl.ZoomIn": "Aproximar",
+  "NavigationControl.ZoomOut": "Afastar",
+  "NavigationControl.ResetBearing": "Voltar o norte para cima",
+  "AttributionControl.ToggleAttribution": "Mostrar ou ocultar as atribuições",
+};
 const MSG_SEM_MAPA =
   "Não foi possível carregar o mapa 3D neste navegador. A lista de imóveis e a Arena continuam disponíveis.";
 
@@ -199,7 +207,9 @@ function carregarMapa(container) {
   return new Promise((resolve) => {
     let indice = 0;
     let estiloOk = false;
-    const map = new maplibregl.Map({ container, style: ESTILOS[0], ...VISTA_NATAL, antialias: true });
+    const map = new maplibregl.Map({
+      container, style: ESTILOS[0], ...VISTA_NATAL, antialias: true, locale: LOCALE_MAPA,
+    });
     map.on("style.load", () => (estiloOk = true));
     // Ícones ausentes do sprite viram um pixel transparente em vez de avisos no console.
     map.on("styleimagemissing", ({ id }) => {
