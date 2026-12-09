@@ -738,3 +738,325 @@ h2 {
     padding: 48px var(--respiro);
   }
 }
+
+/* ---------- Task 8: filtros e ficha do imóvel ---------- */
+
+.filtro-titulo,
+.ficha-titulo {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.campo {
+  margin-top: 12px;
+}
+
+.campo label,
+.campo-rotulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.campo output {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+#filtros select {
+  width: 100%;
+  padding: 7px 8px;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+#filtros input[type="range"] {
+  width: 100%;
+  accent-color: var(--destaque);
+}
+
+.segmentado {
+  display: flex;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmentado button {
+  flex: 1;
+  padding: 6px 4px;
+  color: var(--texto-suave);
+  background: var(--fundo);
+  border: 0;
+  border-left: 1px solid var(--borda);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.segmentado button:first-child {
+  border-left: 0;
+}
+
+.segmentado button[aria-pressed="true"] {
+  color: var(--texto);
+  background: #262d38;
+  box-shadow: inset 0 -2px 0 var(--destaque);
+  font-weight: 600;
+}
+
+.segmentado button:focus-visible {
+  outline-offset: -2px;
+}
+
+.filtro-resultado {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}
+
+.filtro-contador {
+  margin: 0;
+  font-weight: 600;
+}
+
+.filtro-vazio {
+  margin: 4px 0 0;
+  color: var(--destaque);
+  font-size: 13px;
+}
+
+.filtro-vazio:empty {
+  display: none;
+}
+
+.filtro-nota {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+}
+
+.histograma-titulo {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.histograma svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.histograma-eixo {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.filtro-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--borda);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-sec {
+  flex: 1;
+  color: var(--texto);
+  background: transparent;
+}
+
+.btn-sec:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btn-sec.destaque {
+  color: var(--fundo);
+  background: var(--destaque);
+  border-color: var(--destaque);
+}
+
+.btn-prim {
+  width: 100%;
+  margin-top: 8px;
+  color: var(--fundo);
+  background: var(--destaque);
+  border-color: var(--destaque);
+}
+
+.btn-prim:hover {
+  filter: brightness(1.08);
+}
+
+/* Ficha */
+
+.ficha-fechar {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--texto-suave);
+  background: transparent;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ficha-fechar:hover {
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ficha-sub,
+.ficha-suave {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.ficha-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.selo {
+  padding: 2px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--texto);
+}
+
+.selo-aprox {
+  color: var(--texto-suave);
+  border-style: dashed;
+}
+
+.ficha-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 8px;
+  margin: 14px 0 0;
+}
+
+.ficha-grade-pequena {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+}
+
+.ficha-num dt {
+  font-size: 11.5px;
+  color: var(--texto-suave);
+}
+
+.ficha-num dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ficha-valuation {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}
+
+.pvp-barra {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--escala-pvp);
+}
+
+.pvp-marca {
+  position: absolute;
+  top: -4px;
+  width: 6px;
+  height: 18px;
+  margin-left: -3px;
+  border-radius: 3px;
+  border: 2px solid var(--texto);
+  box-sizing: border-box;
+}
+
+.pvp-rotulos {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.ficha-frase {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+}
+
+.ficha-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--destaque);
+  font-size: 13.5px;
+}
+
+.abas {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.abas [role="tab"] {
+  padding: 7px 12px;
+  color: var(--texto-suave);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.abas [role="tab"][aria-selected="true"] {
+  color: var(--texto);
+  font-weight: 600;
+  border-bottom-color: var(--destaque);
+}
+
+.aba-painel {
+  padding-top: 10px;
+}
+
+.aba-painel[hidden] {
+  display: none;
+}
+
+@media (max-width: 819.98px) {
+  /* Na gaveta, o chevron da alça ocupa o canto direito: o botão de fechar fica à esquerda dele. */
+  #ficha .ficha-fechar {
+    margin-right: 34px;
+  }
+}

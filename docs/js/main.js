@@ -1,5 +1,6 @@
 // Ponto de entrada: estado global, barramento de eventos, carga dos dados e criação do mapa.
-import { criarMapa } from "./mapa.js";
+import { corPvp, criarMapa } from "./mapa.js";
+import { criarPainel } from "./painel.js";
 
 /** Hoje no fuso fixo do RN (UTC−3), como "AAAA-MM-DD". */
 function hojeNoRN() {
@@ -79,6 +80,15 @@ async function iniciar() {
   ouvir("selecao", (imovel) => {
     estado.selecionado = imovel;
     mapa?.selecionar(imovel);
+  });
+  criarPainel({
+    filtrosEl: document.getElementById("filtros"),
+    fichaEl: document.getElementById("ficha"),
+    estado,
+    emitir,
+    ouvir,
+    obterMapa: () => mapa,
+    corPvp,
   });
   emitir("dados", estado);
 
