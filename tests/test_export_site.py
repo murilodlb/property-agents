@@ -55,3 +55,9 @@ def test_referencia() -> None:
     assert len(r["sol"]) == 12 and len(r["resumo"]) == 3 and len(r["financiamento"]) == 6
     assert any(c["saida"].get("financiamento_permitido") is False for c in r["financiamento"])
     assert any(c["saida"].get("comissao_leiloeiro_brl", 0) > 0 for c in r["financiamento"])
+
+
+def test_referencia_js_commitada_esta_atualizada() -> None:
+    commitada = json.loads(export_site.ARQ_REFERENCIA.read_text(encoding="utf-8"))
+    gerada = json.loads(json.dumps(export_site.montar_referencia(), allow_nan=False))
+    assert commitada == gerada, "tests/js/referencia.json defasado: rode src.export_site"

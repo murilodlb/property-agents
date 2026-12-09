@@ -317,17 +317,24 @@ def montar_benchmark(dir_resultados: Path) -> dict[str, Any]:
             for m in re.findall(r"\br\d{3}\b", resposta):
                 if m in ids_catalogo and m not in citados:
                     citados.append(m)
+            latencia = round(float(linha["latencia_segundos"]), 2)
+            passos = montar_passos(sid, p, execucao, trajetorias.get(chave, {}))
+            if not latencia > 0 or not passos:
+                raise ValueError(
+                    f"Execução inválida ({sid}, pergunta {p['id']}): latencia={latencia} "
+                    f"e {len(passos)} passos; esperado latencia > 0 e ao menos um passo."
+                )
             por_sistema[sid] = {
                 "veredito": linha["veredito_detalhado"],
                 "acerto": bool(linha["acerto"]),
                 "justificativa": _cortar(_texto(linha["justificativa_juiz"]), LIMITE_TEXTO),
-                "latencia": round(float(linha["latencia_segundos"]), 2),
+                "latencia": latencia,
                 "tokens_entrada": int(linha["tokens_entrada"]),
                 "tokens_saida": int(linha["tokens_saida"]),
                 "chamadas_modelo": int(linha["chamadas_modelo"]),
                 "resposta": _cortar(resposta, LIMITE_TEXTO),
                 "imoveis_citados": citados,
-                "passos": montar_passos(sid, p, execucao, trajetorias.get(chave, {})),
+                "passos": passos,
             }
         perguntas.append(
             {
@@ -376,8 +383,8 @@ def montar_referencia() -> dict[str, Any]:
     df = server.df
     aceita = df["accepts_financing"]
     leilao = df.apply(lambda r: _eh_leilao(r["source"], r["sale_modality"]), axis=1)
-    verdadeiro = df[(aceita == True) & ~leilao].iloc[0]  # noqa: E712
-    falso = df[(aceita == False) & ~leilao].iloc[0]  # noqa: E712
+    verdadeiro = df[aceita.eq(True) & ~leilao].iloc[0]
+    falso = df[aceita.eq(False) & ~leilao].iloc[0]
     nulo = df[aceita.isna() & ~leilao].iloc[0]
     de_leilao = df[leilao].iloc[0]
     padrao = {"entrada_pct": 20.0, "prazo_meses": 360, "taxa_juros_anual_pct": 10.5}
