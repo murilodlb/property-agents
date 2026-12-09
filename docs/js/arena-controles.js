@@ -1,7 +1,7 @@
 // Controles do palco: reproduzir/pausar, passo anterior/próximo, velocidades, linha do tempo
 // arrastável com as marcas dos momentos e tela cheia (Fullscreen API, com degradação).
 import { corArq, formatarSegundos } from "./arena-calc.js";
-import { h } from "./dom.js";
+import { ehEscLivre, h } from "./dom.js";
 
 const VELOCIDADES = [0.5, 1, 2, 4];
 const textoVelocidade = (v) => `${String(v).replace(".", ",")}×`;
@@ -46,6 +46,8 @@ export function criarTelaCheia(alvo, aoMudar) {
     let respondeu = false;
     Promise.resolve(pedir.call(alvo)).then(() => {
       respondeu = true;
+      // Resposta tardia (depois do prazo): a tela cheia nativa vale, a simulada sai.
+      if (simulada) simular(false);
     }, () => {
       respondeu = true;
       simular(true);
@@ -58,12 +60,14 @@ export function criarTelaCheia(alvo, aoMudar) {
 
   document.addEventListener("fullscreenchange", avisar);
   document.addEventListener("webkitfullscreenchange", avisar);
+  // Na captura: o preventDefault chega antes dos ouvintes do painel e do tour, e o mesmo Esc
+  // não fecha também a ficha do imóvel.
   document.addEventListener("keydown", (e) => {
-    if (simulada && e.key === "Escape") {
+    if (simulada && ehEscLivre(e)) {
       e.preventDefault();
       simular(false);
     }
-  });
+  }, true);
   return { alternar, ativa };
 }
 
@@ -73,6 +77,9 @@ export function criarTelaCheia(alvo, aoMudar) {
  */
 export function criarControles(acoes) {
   const btnTocar = h("button", { type: "button", class: "btn btn-sec destaque lt-tocar", onclick: acoes.alternar });
+  const glifoTocar = h("span", { "aria-hidden": "true" });
+  const textoTocar = document.createTextNode("");
+  btnTocar.append(glifoTocar, textoTocar);
   const btnAnterior = h("button", {
     type: "button", class: "btn btn-sec lt-passo", "aria-label": "Passo anterior", title: "Passo anterior (←)",
     onclick: acoes.anterior,
@@ -113,7 +120,8 @@ export function criarControles(acoes) {
   function atualizar({ t, max, fim, tocando, semMovimento }) {
     const rotulo = tocando ? "❚❚ Pausar" : t >= max ? "↺ Repetir" : "▶ Reproduzir";
     if (ultimo.rotulo !== rotulo) {
-      btnTocar.textContent = rotulo;
+      glifoTocar.textContent = rotulo.slice(0, 2);
+      textoTocar.data = rotulo.slice(2);
       btnTocar.title = `${rotulo.slice(2)} (espaço)`;
       ultimo.rotulo = rotulo;
     }

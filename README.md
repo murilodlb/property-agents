@@ -18,7 +18,7 @@ property-agents/
 │   └── geocode_cache.csv             # Latitude, longitude e precisão (rua/bairro/cidade) por imóvel
 ├── docs/                             # Dashboard 3D estático publicado no GitHub Pages (seção 7)
 │   ├── index.html                    # Página única: mapa 3D, painéis e Arena dos agentes
-│   ├── css/styles.css                # Tema escuro e layout responsivo
+│   ├── css/styles.css                # Temas claro e escuro e layout responsivo
 │   ├── js/                           # Módulos ES sem etapa de build (mapa, sol, financiamento, replay)
 │   └── data/                         # imoveis.json e benchmark.json gerados por src/export_site.py
 ├── mcp_server/
@@ -316,6 +316,9 @@ A pasta `docs/` é um site estático — **Imóveis RN ao Sol** — que mostra o
 - **Tour das oportunidades:** voo guiado pelos 5 imóveis de menor P/VP, preferindo os localizados na rua.
 - **Arena dos agentes:** cartões e gráfico de acerto × custo das três arquiteturas, a matriz por categoria e um **replay animado** da comunicação (usuário, agentes, servidor MCP) nas 20 perguntas, com as três arquiteturas no mesmo relógio.
 
+- **Tema claro e escuro:** segue o tema do sistema; o botão no cabeçalho alterna, e a escolha fica salva no navegador.
+- **Palco da Arena:** o replay é um palco com as três arquiteturas lado a lado (constelações de agentes, mensagens, balões dos momentos, selo do juiz e placar ao vivo), com linha do tempo arrastável, velocidades e **tela cheia**. Atalhos com o palco em foco: espaço reproduz ou pausa, setas mudam de passo, F alterna a tela cheia.
+
 A página respeita `prefers-reduced-motion` (sem voos, sem animação do dia e replay passo a passo) e, no celular, os painéis viram gavetas.
 
 **Regenerar os dados** (a geocodificação tenta, em cascata e parando no primeiro acerto válido: número da rua (só imóveis da Caixa com número em `Lista_imoveis_RN.csv`), rua + bairro, rua, bairro e cidade; acertos de rua só valem se forem via ou edificação, com nome devolvido não vazio, do mesmo tipo (Rua, Avenida...) e com as mesmas palavras do nome pedido desde a primeira (no máximo duas a mais no fim), com a cidade no nome devolvido, dentro do RN e a até 15 km do centro da cidade (5 km para nomes muito comuns, como São/Santa/Nossa Senhora, consultados sem o bairro); consulta o Nominatim a 1 requisição por segundo e reaproveita o cache em `data/geocode_queries.json`):
@@ -348,3 +351,5 @@ node --test 'tests/js/*.test.mjs'
 - **Altura hipotética:** o catálogo não informa a altura nem o número de andares. Na aba Sol o número de andares é uma hipótese do usuário (3 m por andar; padrão: 1 para casa, 8 para apartamento, 0 para terreno), e a pegada do volume é um quadrado com lado igual à raiz da área (entre 4 e 40 m).
 - **Sombra sem vizinhos nem relevo:** o Sol e a sombra são calculados a céu aberto, com fachadas alinhadas aos pontos cardeais; prédios vizinhos e o terreno não são considerados.
 - **Tempo por passo estimado no replay:** a ordem e o conteúdo das mensagens vêm dos registros do benchmark, mas a duração de cada passo é a latência total da execução dividida igualmente entre os passos, e o retorno das ferramentas não foi gravado.
+- **Placar parcial proporcional ao tempo:** durante o replay, chamadas ao modelo e tokens crescem em proporção ao tempo decorrido; só os totais finais foram gravados.
+- **Contraste da cor "sem dado" no tema claro:** 2,61:1, abaixo da meta de 3:1; foi mantida para não se confundir com o cinza de "na média".

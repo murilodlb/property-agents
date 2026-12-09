@@ -228,7 +228,7 @@ export function criarPalco(benchmark) {
     momentos = Object.fromEntries(sistemas.map((sis) => [sis.id, momentosDaExecucao(execucoes[sis.id])]));
     fim = Math.max(...Object.values(execucoes).map((e) => e.latencia));
     sobreposicoes.definir(pergunta);
-    svg.setAttribute("aria-label", `Palco da pergunta ${pergunta.id}: ${sistemas.map((x) => x.nome).join(", ")}`);
+    for (const sis of sistemas) cache.delete(`passo-${sis.id}`);
   }
 
   /** Desenha o instante t. Devolve os momentos em cartaz: [{ id, momento }]. */

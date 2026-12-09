@@ -314,7 +314,7 @@ h2 {
 }
 
 .topo-repo {
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
 }
 
 /* Botão de tema: mostra o ícone do tema para o qual leva (Lua no claro, Sol no escuro). */
@@ -328,7 +328,7 @@ h2 {
   padding: 0;
   color: var(--texto-suave);
   background: transparent;
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-controle);
   border-radius: 8px;
   cursor: pointer;
 }

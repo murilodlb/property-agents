@@ -111,7 +111,7 @@ export function criarReplay(container, benchmark, deps) {
     criarLegenda(),
     h("p", { class: "palco-dica" }, "Clique numa arquitetura para fixar o foco nela; clique de novo para soltar."),
     h("p", { class: "nota-fidelidade", role: "note", id: "palco-nota" },
-      h("strong", {}, "Sobre a animação: "), benchmark.nota_fidelidade)),
+      h("strong", {}, "Sobre a animação: "), `${benchmark.nota_fidelidade} Os valores intermediários do placar são proporcionais ao tempo; só os totais finais foram gravados.`)),
   anuncio);
 
   /** Anuncia ao leitor de tela os momentos novos (nunca cada partícula; nada ao arrastar). */

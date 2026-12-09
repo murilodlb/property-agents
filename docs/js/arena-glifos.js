@@ -47,6 +47,6 @@ export const LEGENDA_MENSAGENS = [
   ["relatorio", "quadrado", "arquitetura", "relatório ou rascunho"],
   ["chamada_ferramenta", "losango", "ferramenta", "chamada de ferramenta MCP"],
   ["retorno_ferramenta", "anel", "ferramenta", "retorno (conteúdo não gravado)"],
-  ["veredito", "circulo", "aprovado", "aprovado"],
-  ["revisao", "seta", "reprovado", "reprovado ou revisão"],
+  ["veredito", "circulo", "aprovado", "veredito do juiz (verde aprova, vermelho reprova)"],
+  ["revisao", "seta", "reprovado", "pedido de revisão"],
 ];

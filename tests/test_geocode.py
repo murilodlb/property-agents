@@ -296,7 +296,7 @@ def test_validar_acerto_confere_nome_da_rua() -> None:
 def test_nome_confere_tipo_e_prefixo() -> None:
     f = _nome_confere
     # rejeitados (casos reais da revisão)
-    assert not f("Rua Caicó", "Rua Caicó Futebol Clube, Mossoró, Brasil")  # 3 palavras a mais
+    assert not f("Rua Caicó", "Rua Caicó Futebol Clube, Mossoró, Brasil")  # 2 palavras a mais
     assert not f("Rua Augusto De Melo", "Rua Nelson Augusto de Melo, Extremoz")  # palavra à frente
     assert not f("Avenida Poços De Caldas", "Rua Poços de Caldas, Neópolis")  # tipo diferente
     assert not f("Rua Coqueiros", "Rua Daniel Afonso Fernandes, Coqueiros, Ceará-Mirim")
