@@ -71,6 +71,12 @@ function preencherTextos({ total, gerado_em: geradoEm }, imoveis) {
   document.getElementById("data-dados").textContent = `Dados gerados em ${d}/${m}/${a}.`;
 }
 
+function mostrarAviso(texto) {
+  const aviso = document.getElementById("aviso-mapa");
+  aviso.textContent = texto;
+  aviso.hidden = false;
+}
+
 /** Liga as alças das gavetas (usadas abaixo de 820 px). */
 function ligarGavetas() {
   for (const alca of document.querySelectorAll(".gaveta .alca")) {
@@ -83,7 +89,11 @@ function ligarGavetas() {
 
 async function iniciar() {
   ligarGavetas();
-  const mapaPronto = criarMapa(document.getElementById("mapa"));
+  // O catch dá dono à falha do mapa mesmo quando a carga dos dados falha antes do `await` dele.
+  const mapaPronto = criarMapa(document.getElementById("mapa")).catch((erro) => {
+    console.error(erro);
+    return null;
+  });
   const resposta = await fetch("data/imoveis.json");
   if (!resposta.ok) throw new Error(`data/imoveis.json: HTTP ${resposta.status}`);
   const { imoveis, ...meta } = await resposta.json();
@@ -112,7 +122,7 @@ async function iniciar() {
   let barraSolar = null;
   criarAbaSol({ estado, ouvir, posicaoDe: posicaoDoImovel, aoMudarAndares: () => barraSolar?.emitirSol() });
   criarAbaFin({ ouvir });
-  criarTour({
+  const tour = criarTour({
     estado,
     emitir,
     ouvir,
@@ -134,6 +144,11 @@ async function iniciar() {
   emitir("dados", estado);
 
   mapa = await mapaPronto;
+  if (!mapa) {
+    mostrarAviso("Não foi possível carregar o mapa 3D. Os filtros e a Arena continuam disponíveis.");
+    return;
+  }
+  tour.mapaPronto();
   mapa.atualizarImoveis(estado.filtrados);
   mapa.selecionar(estado.selecionado);
   mapa.map?.on("moveend", () => estado.selecionado || barraSolar.recalcular());
@@ -158,7 +173,5 @@ iniciarArena();
 
 iniciar().catch((erro) => {
   console.error(erro);
-  const aviso = document.getElementById("aviso-mapa");
-  aviso.textContent = "Não foi possível carregar os dados dos imóveis. Tente recarregar a página.";
-  aviso.hidden = false;
+  mostrarAviso("Não foi possível carregar os dados dos imóveis. Tente recarregar a página.");
 });

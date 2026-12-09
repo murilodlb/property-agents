@@ -71,8 +71,11 @@ function botao(rotulo, aoClicar) {
 /**
  * Liga `#btn-tour`: ao clicar, percorre `escolherTour(estado.imoveis)` e mostra uma faixa com o
  * andamento. Esc, "Parar", arrastar/rolar o mapa ou escolher outro imóvel encerram o tour.
+ * O botão fica desativado até `mapaPronto()` (devolvido) ser chamado.
  */
 export function criarTour({ estado, emitir, ouvir, obterMapa, botaoEl, containerEl }) {
+  botaoEl.disabled = true;
+  botaoEl.title = "Carregando o mapa…";
   const faixa = document.createElement("div");
   faixa.className = "tour-faixa painel";
   faixa.setAttribute("role", "status");
@@ -130,4 +133,12 @@ export function criarTour({ estado, emitir, ouvir, obterMapa, botaoEl, container
   document.addEventListener("keydown", (e) => {
     if (ehEscLivre(e) && cancelar) cancelar();
   });
+
+  return {
+    /** Libera o botão quando o mapa (ou a tabela alternativa) está pronto. */
+    mapaPronto() {
+      botaoEl.disabled = false;
+      botaoEl.removeAttribute("title");
+    },
+  };
 }
