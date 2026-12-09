@@ -2,11 +2,13 @@ import pandas as pd
 import pytest
 
 from data.geocode_properties import (
+    _nome_confere,
     carregar_enderecos_caixa,
     cascata_para,
     extrair_endereco_caixa,
     geocodificar,
     ler_entrada,
+    nome_comum,
     normalizar_rua,
     rua_generica,
     validar_acerto,
@@ -289,3 +291,83 @@ def test_validar_acerto_confere_nome_da_rua() -> None:
         }
     )
     assert validar_acerto(outra, centro, "rua", "Rua Coqueiros")[1] == "nome"
+
+
+def test_nome_confere_tipo_e_prefixo() -> None:
+    f = _nome_confere
+    # rejeitados (casos reais da revisão)
+    assert not f("Rua Caicó", "Rua Caicó Futebol Clube, Mossoró, Brasil")  # 3 palavras a mais
+    assert not f("Rua Augusto De Melo", "Rua Nelson Augusto de Melo, Extremoz")  # palavra à frente
+    assert not f("Avenida Poços De Caldas", "Rua Poços de Caldas, Neópolis")  # tipo diferente
+    assert not f("Rua Coqueiros", "Rua Daniel Afonso Fernandes, Coqueiros, Ceará-Mirim")
+    assert not f("Rua Caico", None) and not f("Rua Caico", "")
+    # aceitos
+    assert f("Rua Sebastiao Nobrega Da Cunha", "Rua Sebastião Nóbrega da Cunha, Centro, Extremoz")
+    assert f("Rua Nilcea De Sa Dantas", "RUA NILCEA DE SÁ DANTAS, Ceará-Mirim")
+    assert f("Rua Joao Silva", "Rua João Silva Santos, Centro")  # 1 sobrenome a mais
+    assert f("Rua Joao Silva", "Rua João Silva de Souza Lima, Centro")  # 2 a mais
+    assert not f("Rua Joao Silva", "Rua João Silva de Souza Lima Neto, Centro")  # 3 a mais
+    assert f("Rua Caico", "Rua Caicó Velho, Mossoró")  # uma palavra a mais num nome de uma palavra
+    assert f("Rua Joao Silva", "R. João Silva, Centro") and f("Rua Joao Silva", "R João Silva, X")
+    assert f("Avenida Osorio Dantas", "Av. Osório Dantas, Natal")
+    assert f("Rua Joao Silva", "12, Rua João Silva, Centro")  # número na frente do nome
+    assert f("Rua Joao Silva", "João Silva, Centro")  # sem tipo reconhecível: só o nome
+
+
+def test_nome_comum() -> None:
+    assert nome_comum("Travessa São João")
+    assert nome_comum("Rua Santa Luzia")
+    assert nome_comum("Rua Santo Antonio")
+    assert nome_comum("Rua Nossa Senhora Do Leite")
+    assert nome_comum("Rua Orquideas") and nome_comum("Rua Das Flores")
+    assert not nome_comum("Rua Sebastiao Nobrega Da Cunha")
+    assert not nome_comum("Rua Santiago")  # só palavras inteiras
+
+
+def _r(nome, lat=-5.79, lon=-35.21, tipo="road"):
+    return ler_entrada({"lat": lat, "lon": lon, "tipo": tipo, "categoria": "highway", "nome": nome})
+
+
+def test_validar_acerto_cidade_e_nome_vazio() -> None:
+    centro = (-5.79, -35.20)
+    boa = _r("Rua X, Bairro, Natal, Rio Grande do Norte, Brasil")
+    assert validar_acerto(boa, centro, "rua", "Rua X", "Natal") == (True, None)
+    # outra cidade no nome devolvido (r453: Parnamirim para anúncio de Natal)
+    outra = _r("Rua X, Neópolis, Parnamirim, Rio Grande do Norte, Brasil")
+    assert validar_acerto(outra, centro, "rua", "Rua X", "Natal")[1] == "cidade"
+    # sem acento/caixa
+    assert validar_acerto(_r("Rua X, CEARA-MIRIM, Brasil"), centro, "rua", "Rua X", "Ceará-Mirim")[
+        0
+    ]
+    assert validar_acerto(_r("Rua X, Assu, Brasil"), centro, "rua", "Rua X", "Assú")[0]
+    # nome vazio ou ausente: rejeitado, salvo legado
+    assert validar_acerto(_r(None), centro, "rua", "Rua X", "Natal")[1] == "sem_nome"
+    assert validar_acerto(_r(""), centro, "rua", "Rua X", "Natal")[1] == "sem_nome"
+    assert validar_acerto(ler_entrada([-5.79, -35.21]), centro, "rua", "Rua X", "Natal") == (
+        True,
+        None,
+    )
+
+
+def test_validar_acerto_raio_e_nomes_comuns() -> None:
+    from data.geocode_properties import RAIO_COMUM_KM, RAIO_MAX_CIDADE_KM
+
+    assert RAIO_MAX_CIDADE_KM <= 20.0 and RAIO_COMUM_KM == 5.0
+    centro = (-5.79, -35.20)
+    limite = RAIO_MAX_CIDADE_KM
+    dentro = _r("Rua X, Natal, Brasil", lat=-5.79 + (limite - 1) / 111.2, lon=-35.20)
+    fora = _r("Rua X, Natal, Brasil", lat=-5.79 + (limite + 1) / 111.2, lon=-35.20)
+    assert validar_acerto(dentro, centro, "rua", "Rua X", "Natal")[0]
+    assert validar_acerto(fora, centro, "rua", "Rua X", "Natal")[1] == "longe"
+    # nome comum: só até 5 km, nas consultas sem bairro (r051: 13,6 km)
+
+    def sj(km):
+        return _r("Travessa São João Batista, Natal, Brasil", lat=-5.79 + km / 111.2, lon=-35.20)
+
+    assert (
+        validar_acerto(sj(13.6), centro, "numero", "Travessa São João", "Natal")[1] == "comum_longe"
+    )
+    assert validar_acerto(sj(13.6), centro, "rua", "Travessa São João", "Natal")[1] == "comum_longe"
+    assert validar_acerto(sj(3.0), centro, "rua", "Travessa São João", "Natal") == (True, None)
+    # com o bairro na consulta, vale o raio normal
+    assert validar_acerto(sj(8.0), centro, "rua_bairro", "Travessa São João", "Natal")[0]

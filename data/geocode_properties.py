@@ -59,7 +59,14 @@ PARTICULAS = {"da", "de", "do", "das", "dos", "e", "a", "o"}
 TIPOS_VIA = {"road", "house", "building"}
 CATEGORIAS_VIA = {"highway", "building"}
 TIPOS_EDIFICACAO = {"house", "building"}
-RAIO_MAX_CIDADE_KM = 30.0
+RAIO_MAX_CIDADE_KM = 15.0  # acerto de rua mais longe que isso do centro da cidade é recusado
+RAIO_COMUM_KM = 5.0  # idem para nomes muito comuns, quando a consulta não levou o bairro
+ETAPAS_SEM_BAIRRO = ("numero", "rua")
+# Nomes de rua que existem em quase toda cidade: começam por um destes (santos) ...
+NOMES_COMUNS_PREFIXOS = (("sao",), ("santa",), ("santo",), ("nossa", "senhora"))
+# ... ou são uma única palavra comum (flores, árvores, aves) já vista nos dados.
+NOMES_COMUNS_UNICOS = {"orquideas", "flores", "rosas", "margaridas", "girassois", "jasmim"}
+MAX_PALAVRAS_A_MAIS = 2  # sobrenomes a mais no fim; só 1 quando o nome pedido tem uma palavra
 ETAPAS_RUA = ("numero", "rua_bairro", "rua")
 SALVAR_A_CADA = 25
 
@@ -191,33 +198,81 @@ def ler_entrada(bruto: object) -> dict | None:
     }
 
 
-def _nome_confere(rua: str, nome: object) -> bool:
-    """Todas as palavras do nome da rua consultada aparecem no nome da via devolvida."""
-    if not isinstance(nome, str):
-        return False
-    pedido = [t for t in normalize_text(" ".join(rua.split()[1:])).split() if t not in PARTICULAS]
+def _tokens_via(nome: str) -> list[str]:
+    """Palavras normalizadas da via no início de um ``display_name`` (pula o número, se houver)."""
     trechos = [t.strip() for t in nome.split(",")]
     via = trechos[1] if len(trechos) > 1 and re.fullmatch(r"\d+\w?", trechos[0]) else trechos[0]
-    achado = set(normalize_text(via).split())
-    return all(t in achado for t in pedido)
+    return normalize_text(via).split()
+
+
+def _tipo_e_nome(palavras: list[str]) -> tuple[str | None, list[str]]:
+    """Separa o tipo de via (abreviações expandidas) do nome, sem partículas."""
+    tipo = None
+    if palavras:
+        primeira = normalize_text(ABREVIACOES.get(palavras[0], palavras[0]))
+        if primeira in {normalize_text(p) for p in PREFIXOS_RUA}:
+            tipo, palavras = primeira, palavras[1:]
+    sem_particulas = [t for t in palavras if t not in PARTICULAS]
+    return tipo, sem_particulas or palavras
+
+
+def nome_comum(rua: str) -> bool:
+    """Nome de rua (sem o tipo) muito comum: santo/santa/Nossa Senhora ou uma flor etc."""
+    _, nome = _tipo_e_nome(normalize_text(rua).split())
+    if any(tuple(nome[: len(p)]) == p for p in NOMES_COMUNS_PREFIXOS):
+        return True
+    return len(nome) == 1 and nome[0] in NOMES_COMUNS_UNICOS
+
+
+def _nome_confere(rua: str, nome: object) -> bool:
+    """O nome devolvido é o da rua consultada: mesmo tipo e mesmas palavras desde a primeira.
+
+    Sobras são toleradas só no fim do nome devolvido, no máximo duas (uma se o nome pedido tem
+    uma só palavra: 'Rua Caicó' não é 'Rua Caicó Futebol Clube'). Sem tipo reconhecível
+    no resultado, compara só o nome.
+    """
+    if not isinstance(nome, str) or not nome.strip():
+        return False
+    tipo_pedido, pedido = _tipo_e_nome(normalize_text(rua).split())
+    tipo_via, via = _tipo_e_nome(_tokens_via(nome))
+    if tipo_pedido and tipo_via and tipo_pedido != tipo_via:
+        return False
+    limite = MAX_PALAVRAS_A_MAIS if len(pedido) > 1 else 1
+    return via[: len(pedido)] == pedido and len(via) - len(pedido) <= limite
 
 
 def validar_acerto(
-    entrada: dict, centro: tuple[float, float] | None, etapa: str, rua: str | None = None
+    entrada: dict,
+    centro: tuple[float, float] | None,
+    etapa: str,
+    rua: str | None = None,
+    cidade: str | None = None,
 ) -> tuple[bool, str | None]:
-    """Valida um acerto de rua: tipo de via/edificação, nome, dentro do RN e perto da cidade."""
+    """Valida um acerto de rua; na dúvida, recusa (o imóvel cai para a etapa seguinte).
+
+    Confere tipo de via/edificação, nome devolvido não vazio e igual ao pedido, cidade no nome
+    devolvido, dentro do RN, perto do centro da cidade e, para nomes muito comuns consultados
+    sem o bairro, bem perto. Entrada legada (sem nome) já era aceita antes.
+    """
     if entrada["legado"]:
         return True, None  # obtido com limit=1 sem tipo; já aceito antes
     if entrada["tipo"] not in TIPOS_VIA and entrada["categoria"] not in CATEGORIAS_VIA:
         return False, "tipo"
-    if rua and not _nome_confere(rua, entrada["nome"]):
+    nome = entrada["nome"]
+    if not isinstance(nome, str) or not nome.strip():
+        return False, "sem_nome"
+    if rua and not _nome_confere(rua, nome):
         return False, "nome"
+    if cidade and normalize_text(cidade) not in normalize_text(nome):
+        return False, "cidade"
     if not dentro_do_rn(entrada["lat"], entrada["lon"]):
         return False, "fora_rn"
-    if centro is not None and (
-        haversine_km(entrada["lat"], entrada["lon"], centro[0], centro[1]) > RAIO_MAX_CIDADE_KM
-    ):
-        return False, "longe"
+    if centro is not None:
+        km = haversine_km(entrada["lat"], entrada["lon"], centro[0], centro[1])
+        if km > RAIO_MAX_CIDADE_KM:
+            return False, "longe"
+        if km > RAIO_COMUM_KM and etapa in ETAPAS_SEM_BAIRRO and rua and nome_comum(rua):
+            return False, "comum_longe"
     return True, None
 
 
@@ -264,7 +319,7 @@ def geocodificar(
                 if centro is None:
                     c = obter(f"{row.city}, RN, Brasil")
                     centro = (c["lat"], c["lon"]) if c else None
-                ok, motivo = validar_acerto(entrada, centro, et["etapa"], et["rua"])
+                ok, motivo = validar_acerto(entrada, centro, et["etapa"], et["rua"], row.city)
                 if not ok:
                     registro.append(
                         {
@@ -356,6 +411,11 @@ def _salvar_consultas(cache: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="só conta as requisições novas")
+    ap.add_argument(
+        "--offline",
+        action="store_true",
+        help="sem rede: consulta ausente do cache = sem resultado (não é gravada)",
+    )
     ap.add_argument("--auditoria", help="grava o registro de decisões (JSON) neste caminho")
     args = ap.parse_args()
     df = pd.read_csv(CATALOGO_CSV, dtype={"external_code": str})
@@ -373,9 +433,13 @@ def main() -> None:
         print(f"requisições novas (máximo, supondo que todas falhem): {len(faltantes)}")
         return
     novas = 0
+    puladas: set[str] = set()
 
     def buscar(consulta: str) -> dict | None:
         nonlocal novas
+        if args.offline:
+            puladas.add(consulta)
+            return None
         resultado = buscar_nominatim(consulta)
         cache[consulta] = resultado
         novas += 1
@@ -388,12 +452,15 @@ def main() -> None:
     try:
         geo = geocodificar(df, buscar, cache, enderecos, auditoria)
     finally:
-        _salvar_consultas(cache)
+        if not args.offline:
+            _salvar_consultas(cache)
     geo = geo.sort_values("prop_id").reset_index(drop=True)
     geo.to_csv(SAIDA_CSV, index=False)
     if args.auditoria:
         Path(args.auditoria).write_text(json.dumps(auditoria, ensure_ascii=False), encoding="utf-8")
     print(geo["precisao_geo"].value_counts().to_dict())
+    if puladas:
+        print(f"consultas ausentes do cache, tratadas como sem resultado: {len(puladas)}")
     print(f"sem localização: {len(df) - len(geo)} de {len(df)}; consultas novas: {novas}")
 
 
