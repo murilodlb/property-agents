@@ -1,6 +1,6 @@
 // Painel de filtros e ficha do imóvel. Sem acesso a `document`/`window` no escopo de topo,
 // para que `filtrar` possa ser testada em Node.
-import { h } from "./dom.js";
+import { definirGaveta, ehEscLivre, h } from "./dom.js";
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const inteiro = new Intl.NumberFormat("pt-BR");
@@ -318,18 +318,18 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
   function mostrar(im) {
     if (!im) {
       fichaEl.hidden = true;
+      definirGaveta(fichaEl, false);
       return;
     }
     desenharFicha(im);
     fichaEl.hidden = false;
-    fichaEl.classList.add("aberta");
-    fichaEl.querySelector(".alca")?.setAttribute("aria-expanded", "true");
+    definirGaveta(fichaEl, true);
     obterMapa()?.voarPara(im);
   }
 
   ouvir("selecao", mostrar);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !fichaEl.hidden) emitir("selecao", null);
+    if (ehEscLivre(e) && !fichaEl.hidden) emitir("selecao", null);
   });
 
   return { limpar, mostrar };

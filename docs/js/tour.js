@@ -1,5 +1,5 @@
 // Tour das oportunidades: escolha dos imóveis, percurso temporizado no mapa e faixa de controle.
-import { reduzMovimento } from "./dom.js";
+import { ehEscLivre, reduzMovimento } from "./dom.js";
 
 const INTERVALO_MS = 5000;
 
@@ -128,6 +128,6 @@ export function criarTour({ estado, emitir, ouvir, obterMapa, botaoEl, container
     if (cancelar && im?.id !== esperado) cancelar();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && cancelar) cancelar();
+    if (ehEscLivre(e) && cancelar) cancelar();
   });
 }

@@ -25,3 +25,14 @@ export function reduzMovimento() {
 export function aoMudarMovimento(fn) {
   window.matchMedia(CONSULTA_MOVIMENTO).addEventListener("change", fn);
 }
+
+/** Esc "livre": não tratado por outro controle nem vindo de um `<select>` (que fecha a lista). */
+export function ehEscLivre(e) {
+  return e.key === "Escape" && !e.defaultPrevented && e.target?.tagName !== "SELECT";
+}
+
+/** Abre ou recolhe uma gaveta: a classe `aberta` e o `aria-expanded` da alça andam juntos. */
+export function definirGaveta(gaveta, aberta) {
+  gaveta.classList.toggle("aberta", aberta);
+  gaveta.querySelector(".alca")?.setAttribute("aria-expanded", String(aberta));
+}

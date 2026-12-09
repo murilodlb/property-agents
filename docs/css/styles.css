@@ -715,6 +715,16 @@ h2 {
     display: block;
   }
 
+  /* A ficha abre em altura parcial (≈ 40% da tela, rolagem interna): a cena solar fica acima. */
+  #ficha .painel-corpo {
+    max-height: calc(40svh - 52px);
+  }
+
+  /* Com a ficha na tela, a legenda (sobre as colunas, então esmaecidas) cede espaço à cena. */
+  #mapa-secao:has(#ficha:not([hidden])) #legenda {
+    display: none;
+  }
+
   .maplibregl-ctrl-top-right,
   #mapa-secao:has(#ficha:not([hidden])) .maplibregl-ctrl-top-right {
     top: 8px;

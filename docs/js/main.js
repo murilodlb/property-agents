@@ -6,6 +6,7 @@ import { criarAbaFin } from "./aba-fin.js";
 import { criarTour } from "./tour.js";
 import { criarBarraSolar } from "./barra-solar.js";
 import { criarArena, mostrarErroArena } from "./arena.js";
+import { definirGaveta } from "./dom.js";
 
 /** Hoje no fuso fixo do RN (UTC−3), como "AAAA-MM-DD". */
 function hojeNoRN() {
@@ -75,8 +76,7 @@ function ligarGavetas() {
   for (const alca of document.querySelectorAll(".gaveta .alca")) {
     alca.addEventListener("click", () => {
       const gaveta = alca.closest(".gaveta");
-      const aberta = gaveta.classList.toggle("aberta");
-      alca.setAttribute("aria-expanded", String(aberta));
+      definirGaveta(gaveta, !gaveta.classList.contains("aberta"));
     });
   }
 }

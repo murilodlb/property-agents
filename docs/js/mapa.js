@@ -307,6 +307,15 @@ export async function criarMapa(container) {
     }
   }
 
+  /** No celular, põe o imóvel na faixa de mapa livre acima da ficha (o arco sobe acima dele). */
+  function deslocamentoNoCelular() {
+    const caixa = container.getBoundingClientRect();
+    const ficha = document.getElementById("ficha");
+    const base = ficha && !ficha.hidden ? ficha.getBoundingClientRect().top : caixa.bottom;
+    const alvo = caixa.top + (base - caixa.top) * 0.62;
+    return Math.round(alvo - (caixa.top + caixa.bottom) / 2);
+  }
+
   map.addControl(controleEnquadrar(enquadrar), "top-right");
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
 
@@ -391,8 +400,10 @@ export async function criarMapa(container) {
     voarPara(imovel) {
       const pos = posicaoDe(imovel);
       // Enquadra o volume, a sombra e o arco solar de 260 m (Task 9) na área livre entre os painéis.
-      const offset = container.clientWidth >= 820 ? [-30, -40] : [0, -50];
-      mover({ center: [pos.lon, pos.lat], zoom: 16.4, pitch: 48, offset, duration: 2200 });
+      const largo = container.clientWidth >= 820;
+      const offset = largo ? [-30, -40] : [0, deslocamentoNoCelular()];
+      const zoom = largo ? 16.4 : 15.7;
+      mover({ center: [pos.lon, pos.lat], zoom, pitch: 48, offset, duration: 2200 });
     },
 
     /** Enquadra "natal" (vista inicial) ou "rn" (estado inteiro). */
