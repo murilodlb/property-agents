@@ -129,7 +129,13 @@ Aba da ficha com entrada (%), prazo, taxa de juros e sistema SAC ou PRICE. Mostr
 
 - Três cartões (um por arquitetura) com acerto, alucinação, latência média e tokens, mais um diagrama pequeno do grafo de cada uma.
 - Gráfico acerto × custo (tokens e latência) e matriz categoria × sistema.
-- **Replay:** o usuário escolhe uma das 20 perguntas; as três arquiteturas aparecem lado a lado e seus passos (agente, ferramenta chamada, veredito do verificador, delegação do supervisor) são revelados em sequência, terminando na resposta e no veredito do juiz. Os `imovel_id` citados viram links que levam o mapa até o imóvel.
+- **Replay animado da comunicação:** o usuário escolhe uma das 20 perguntas e as três arquiteturas aparecem lado a lado, cada uma com seu grafo desenhado em SVG: nós para o usuário, cada agente (agente único; gerador e verificador; supervisor e três especialistas) e o servidor MCP com as ferramentas chamadas.
+  - Cada mensagem é um pulso que percorre a aresta entre dois nós: pergunta do usuário, delegação do supervisor com a instrução, chamada de ferramenta com os argumentos, retorno da ferramenta, relatório do especialista, veredito do verificador (aprovado ou reprovado, com os problemas apontados), pedido de revisão e resposta final. O nó ativo fica em destaque e os inativos esmaecem.
+  - Abaixo dos grafos, uma linha do tempo compartilhada com reproduzir/pausar, avançar passo a passo, controle de velocidade e arraste. As três arquiteturas correm sobre o mesmo relógio, de modo que se vê quem termina primeiro; contadores de chamadas ao modelo, chamadas de ferramenta e tokens sobem durante a animação.
+  - Ao lado de cada grafo, um registro em texto do passo atual (quem falou com quem e o quê), para que a animação não seja a única forma de ler a execução.
+  - Ao final aparecem a resposta e o veredito do juiz. Os `imovel_id` citados viram links que levam o mapa até o imóvel.
+  - **Fidelidade aos dados:** `trajetorias.jsonl` registra a ordem das chamadas de ferramenta (com agente e argumentos), as delegações e relatórios do supervisor, os vereditos do verificador e o número de chamadas por agente; `executions.jsonl` registra latência e tokens totais. Não há horário por passo nem o conteúdo retornado pelas ferramentas. Portanto a ordem e o conteúdo das mensagens são reais, a duração de cada passo é a latência total dividida igualmente entre os passos, e o pulso de retorno da ferramenta não mostra conteúdo. A página declara isso em uma nota. Quando a ordem relativa entre chamadas de agentes diferentes não é determinável pelo registro, segue-se a ordem das delegações.
+  - Com `prefers-reduced-motion`, o replay não reproduz sozinho e avança apenas passo a passo, sem pulsos.
 
 ### 6.7 Princípios de Gestalt
 
