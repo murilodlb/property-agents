@@ -3198,5 +3198,54 @@
 "tipo": "residential",
 "categoria": "highway",
 "nome": "Rua Armando Pereira Albuguerque, Centro, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59291-625, Brasil"
+},
+"Rua Eduardo Corcino, Assú, RN, Brasil": {
+"lat": -5.5802284,
+"lon": -36.9134999,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Construtor Eduardo Corcino, Dom Eliseu, Assu, Rio Grande do Norte, Região Nordeste, 59650-000, Brasil"
+},
+"Travessa São João, Ceará-Mirim, RN, Brasil": {
+"lat": -5.6933326,
+"lon": -35.5320865,
+"tipo": "unclassified",
+"categoria": "highway",
+"nome": "Travessa São João Batista, Primeira Lagoa, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Rua Murilo Lossio, Ceará-Mirim, RN, Brasil": {
+"lat": -5.6530181,
+"lon": -35.4580364,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Murilo Gondim Lossio, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"Avenida Senador Geraldo Melo, Maxaranguape, RN, Brasil": {
+"lat": -5.4559874,
+"lon": -35.3978318,
+"tipo": "tertiary",
+"categoria": "highway",
+"nome": "Avenida Senador Geraldo Melo, Dom Marcolino, Maxaranguape, Rio Grande do Norte, Região Nordeste, 59580-000, Brasil"
+},
+"Rua Caico, Mossoró, RN, Brasil": {
+"lat": -5.1216426,
+"lon": -37.3237272,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Caicó Futebol Clube, Mossoró, Rio Grande do Norte, Região Nordeste, 59621-000, Brasil"
+},
+"Rua Sao Goncalo Futebol Clube, Mossoró, RN, Brasil": {
+"lat": -5.1218867,
+"lon": -37.3233542,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua São Gonçalo Futebol Clube, Mossoró, Rio Grande do Norte, Região Nordeste, 59621-000, Brasil"
+},
+"Avenida Poços De Caldas, Natal, RN, Brasil": {
+"lat": -5.8791747,
+"lon": -35.2039941,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Poços de Caldas, Nova Parnamirim, Parnamirim, Rio Grande do Norte, Região Nordeste, 59088-760, Brasil"
 }
 }
