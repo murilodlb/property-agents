@@ -51,6 +51,30 @@ export function filtrar(imoveis, f = {}) {
   });
 }
 
+/** Percentil `p` (0–1) com interpolação linear entre vizinhos, como o `quantile` do pandas. */
+export function percentil(valores, p) {
+  const v = [...valores].sort((a, b) => a - b);
+  const pos = (v.length - 1) * p;
+  const i = Math.floor(pos);
+  return i + 1 < v.length ? v[i] + (v[i + 1] - v[i]) * (pos - i) : v[i];
+}
+
+/**
+ * Faixa do eixo do histograma: de p5 a p95 (do catálogo inteiro), limitada aos próprios dados.
+ * Devolve { minimo, maximo, cortouAbaixo, cortouAcima, barra(v) }; `barra` leva os valores de
+ * fora da faixa para a primeira ou a última barra.
+ */
+export function faixaDoHistograma(valores, p5, p95, nBarras) {
+  const menor = Math.min(...valores);
+  const maior = Math.max(...valores);
+  const minimo = p5 != null ? Math.min(Math.max(menor, p5), maior) : menor;
+  let maximo = p95 != null ? Math.max(Math.min(maior, p95), minimo) : maior;
+  if (maximo <= minimo) maximo = minimo + 1;
+  const largura = (maximo - minimo) / nBarras;
+  const barra = (v) => Math.min(nBarras - 1, Math.max(0, Math.floor((v - minimo) / largura)));
+  return { minimo, maximo, cortouAbaixo: menor < minimo, cortouAcima: maior > maximo, barra };
+}
+
 function mediana(valores) {
   if (!valores.length) return null;
   const v = [...valores].sort((a, b) => a - b);
@@ -76,6 +100,9 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
   const precoMin = Math.floor(Math.min(...precos) / PASSO_PRECO) * PASSO_PRECO;
   const precoTeto = Math.ceil(Math.max(...precos) / PASSO_PRECO) * PASSO_PRECO;
   const p95 = estado.meta?.estatisticas?.preco_m2_p95;
+  // O p5 não vem no JSON: calculado aqui, sobre o catálogo inteiro, como o p95 do export.
+  const precosM2 = estado.imoveis.map((im) => im.preco_m2).filter((v) => v != null);
+  const p5 = precosM2.length ? percentil(precosM2, 0.05) : null;
   const padrao = () => ({
     cidade: "", tipo: "", segmento: "", precoMax: null, quartosMin: "", financiamento: "",
   });
@@ -139,15 +166,11 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
   function desenharHistograma(lista) {
     const dados = lista.filter((im) => im.preco_m2 != null);
     if (dados.length < 2) { histograma.replaceChildren(); return; }
-    const valores = dados.map((im) => im.preco_m2);
-    const minimo = Math.min(...valores);
-    const maximo = p95 ? Math.max(Math.min(Math.max(...valores), p95), minimo + 1) : Math.max(...valores);
-    const largura = (maximo - minimo) / BARRAS_HISTOGRAMA || 1;
+    const faixa = faixaDoHistograma(dados.map((im) => im.preco_m2), p5, p95, BARRAS_HISTOGRAMA);
+    const { minimo, maximo } = faixa;
+    const largura = (maximo - minimo) / BARRAS_HISTOGRAMA;
     const grupos = Array.from({ length: BARRAS_HISTOGRAMA }, () => []);
-    for (const im of dados) {
-      const i = Math.min(BARRAS_HISTOGRAMA - 1, Math.floor((im.preco_m2 - minimo) / largura));
-      grupos[i].push(im);
-    }
+    for (const im of dados) grupos[faixa.barra(im.preco_m2)].push(im);
     const maior = Math.max(...grupos.map((g) => g.length));
     const W = 240, H = 52, passo = W / BARRAS_HISTOGRAMA;
     const svg = document.createElementNS(SVG_NS, "svg");
@@ -165,7 +188,12 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
       r.setAttribute("rx", 1.5);
       r.setAttribute("fill", corPvp(mediana(g.map((im) => im.p_vp_mercado).filter((v) => v != null))));
       const t = document.createElementNS(SVG_NS, "title");
-      t.textContent = `${g.length} imóveis · ${moeda.format(minimo + i * largura)} a ${moeda.format(minimo + (i + 1) * largura)} por m²`;
+      const inicio = moeda.format(minimo + i * largura);
+      const fim = moeda.format(minimo + (i + 1) * largura);
+      let intervalo = `${inicio} a ${fim}`;
+      if (i === 0 && faixa.cortouAbaixo) intervalo = `até ${fim}`;
+      if (i === BARRAS_HISTOGRAMA - 1 && faixa.cortouAcima) intervalo = `${inicio} ou mais`;
+      t.textContent = `${g.length} imóveis · ${intervalo} por m²`;
       r.append(t);
       svg.append(r);
     });
@@ -173,8 +201,8 @@ export function criarPainel({ filtrosEl, fichaEl, estado, emitir, ouvir, obterMa
       h("p", { class: "histograma-titulo" }, "Preço por m² dos imóveis filtrados"),
       svg,
       h("p", { class: "histograma-eixo" },
-        h("span", {}, moeda.format(minimo)),
-        h("span", {}, `${moeda.format(maximo)}${p95 ? "+" : ""}`)),
+        h("span", {}, `${faixa.cortouAbaixo ? "≤ " : ""}${moeda.format(minimo)}`),
+        h("span", {}, `${moeda.format(maximo)}${faixa.cortouAcima ? "+" : ""}`)),
     );
   }
 

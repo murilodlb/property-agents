@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filtrar } from "../../docs/js/painel.js";
+import { faixaDoHistograma, filtrar, percentil } from "../../docs/js/painel.js";
 
 const base = [
   { id: "r1", cidade: "Natal", tipo: "casa", segmento: "caixa", preco: 100, quartos: 3, aceita_financiamento: true },
@@ -25,4 +25,38 @@ test("filtrar: valores vazios ou nulos não filtram", () => {
   const vazio = { cidade: "", tipo: "", segmento: "", precoMax: null, quartosMin: null, financiamento: "" };
   assert.deepEqual(ids(vazio), ["r1", "r2", "r3"]);
   assert.deepEqual(ids({ precoMax: 0 }), []);
+});
+
+test("percentil: interpolação linear, como o quantile do pandas", () => {
+  assert.equal(percentil([10, 20, 30, 40, 50], 0.5), 30);
+  assert.equal(percentil([10, 20, 30, 40, 50], 0.05), 12);
+  assert.equal(percentil([40, 10, 30, 20, 50], 0.95), 48);
+  assert.equal(percentil([7], 0.05), 7);
+});
+
+test("faixaDoHistograma: p5 e p95 globais cortam as pontas, valores de fora vão às barras das pontas", () => {
+  const valores = [2, 300, 400, 500, 9000];
+  const r = faixaDoHistograma(valores, 250, 4000, 12);
+  assert.equal(r.minimo, 250);
+  assert.equal(r.maximo, 4000);
+  assert.equal(r.cortouAbaixo, true);
+  assert.equal(r.cortouAcima, true);
+  assert.equal(r.barra(2), 0);
+  assert.equal(r.barra(9000), 11);
+  assert.equal(r.barra(300), 0);
+});
+
+test("faixaDoHistograma: sem valores fora dos percentis, a faixa é a dos próprios dados", () => {
+  const r = faixaDoHistograma([1000, 1500, 2000], 250, 4000, 10);
+  assert.equal(r.minimo, 1000);
+  assert.equal(r.maximo, 2000);
+  assert.equal(r.cortouAbaixo, false);
+  assert.equal(r.cortouAcima, false);
+  assert.equal(r.barra(1500), 5);
+});
+
+test("faixaDoHistograma: valores todos iguais não dividem por zero", () => {
+  const r = faixaDoHistograma([800, 800], 250, 4000, 12);
+  assert.ok(r.maximo > r.minimo);
+  assert.equal(r.barra(800), 0);
 });
