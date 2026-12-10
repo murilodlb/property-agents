@@ -6,3 +6,5 @@ __pycache__/
 *txt
 .env
 trabalho2_topicos.pdf
+.superpowers/
+.claude/

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Imóveis RN ao Sol</title>
+  <meta name="description" content="Imóveis à venda no Rio Grande do Norte em 3D: preço por m², comparação com o mercado e incidência de sol.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e1116">
+  <script>
+    // Tema antes da primeira pintura (mesma regra de temaInicial em js/tema.js).
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("imoveis-rn-tema"); } catch (e) {}
+      if (t !== "claro" && t !== "escuro") {
+        t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+      if (t === "claro") {
+        document.querySelector('meta[name="color-scheme"]').setAttribute("content", "light");
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f4efe6");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#mapa-secao">
+      <span class="marca-sol" aria-hidden="true"></span>
+      <span class="marca-texto">
+        <span class="marca-titulo">Imóveis RN ao Sol</span>
+        <span class="marca-sub">Preço, mercado e luz do sol de cada imóvel à venda no Rio Grande do Norte<span id="resumo-dados"></span></span>
+      </span>
+    </a>
+    <nav class="topo-nav" aria-label="Seções">
+      <a href="#mapa-secao">Mapa</a>
+      <a href="#arena">Arena dos agentes</a>
+      <a class="topo-custo" href="#custo">Custo</a>
+      <a class="topo-repo" href="https://github.com/murilodlb/property-agents" rel="noopener">
+        <span class="sr-only">Repositório no </span>GitHub
+      </a>
+      <button class="tema-btn" id="btn-tema" type="button" aria-label="Mudar para o tema claro" title="Mudar para o tema claro">
+        <svg class="icone-sol-tema" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+        </svg>
+        <svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="mapa-secao" aria-label="Mapa 3D dos imóveis">
+      <div id="mapa"></div>
+
+      <aside id="filtros" class="painel gaveta" aria-label="Filtros">
+        <header class="painel-cabeca">
+          <h2 class="painel-titulo">Filtros</h2>
+          <button class="alca" type="button" aria-expanded="false" aria-controls="filtros-corpo">
+            <span class="sr-only">Abrir ou fechar filtros</span>
+          </button>
+        </header>
+        <div class="painel-corpo" id="filtros-corpo"></div>
+      </aside>
+
+      <aside id="ficha" class="painel gaveta" aria-label="Imóvel selecionado" hidden>
+        <header class="painel-cabeca">
+          <h2 class="painel-titulo">Imóvel selecionado</h2>
+          <button class="alca" type="button" aria-expanded="false" aria-controls="ficha-corpo">
+            <span class="sr-only">Abrir ou fechar a ficha</span>
+          </button>
+        </header>
+        <div class="painel-corpo" id="ficha-corpo"></div>
+      </aside>
+
+      <div id="legenda" class="painel" role="group" aria-labelledby="legenda-titulo">
+        <h2 class="painel-titulo" id="legenda-titulo">Como ler o mapa</h2>
+        <figure class="legenda-escala">
+          <figcaption>Cor = preço comparado ao mercado (P/VP)</figcaption>
+          <div class="escala-pvp" aria-hidden="true"></div>
+          <div class="escala-rotulos" aria-hidden="true">
+            <span>abaixo do mercado</span><span>na média</span><span>acima</span>
+          </div>
+          <p class="sr-only">Verde-azulado: abaixo do mercado; cinza: na média; laranja: acima do mercado.</p>
+        </figure>
+        <ul class="legenda-itens">
+          <li><span class="amostra amostra-altura" aria-hidden="true"></span>Altura = preço por m²</li>
+          <li><span class="amostra amostra-aprox" aria-hidden="true"></span>Localização aproximada (bairro ou cidade)</li>
+        </ul>
+      </div>
+
+      <div id="barra-solar" class="painel" role="group" aria-label="Simulador solar">
+        <h2 class="painel-titulo"><span class="icone-sol" aria-hidden="true"></span>Simulador solar</h2>
+        <div class="painel-corpo" id="barra-solar-corpo"></div>
+      </div>
+
+      <div id="aviso-mapa" role="status" hidden></div>
+    </section>
+
+    <section id="arena" aria-label="Arena dos agentes">
+      <div class="arena-conteudo">
+        <p class="sobretitulo">Benchmark</p>
+        <h2 id="arena-titulo">Arena dos agentes</h2>
+        <p class="arena-texto">Aqui você vai ver, lado a lado, como três arquiteturas de agentes de IA — único, verificador e supervisor — responderam às mesmas perguntas sobre estes imóveis.</p>
+        <div class="arena-corpo" id="arena-corpo"></div>
+      </div>
+    </section>
+
+    <section id="custo" aria-labelledby="custo-titulo">
+      <div class="custo-conteudo">
+        <p class="sobretitulo">Bastidores</p>
+        <h2 id="custo-titulo">Quanto custou construir este dashboard</h2>
+        <p class="custo-texto">Este site foi escrito com o Claude Code: um agente principal coordenou e revisou o trabalho, e subagentes implementaram as tarefas. Abaixo estão todos os tokens que eles leram e escreveram, por modelo, e quanto isso custaria a preço de tabela da API.</p>
+        <div class="custo-corpo" id="custo-corpo"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p><strong>Fontes:</strong> anúncios da Caixa Econômica Federal e de imobiliárias do RN; mapa base © colaboradores do <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, servido pelo <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a>.</p>
+    <p id="nota-precisao"><strong>Precisão:</strong> quando o endereço exato não foi encontrado, o imóvel aparece no centro do bairro ou da cidade. Colunas translúcidas marcam essa localização aproximada; imóveis do mesmo lugar são espalhados em espiral para não se sobreporem.</p>
+    <p id="data-dados"></p>
+  </footer>
+</body>
+</html>

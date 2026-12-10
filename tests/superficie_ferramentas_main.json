@@ -1,0 +1,200 @@
+[
+ {
+  "args_schema": {
+   "description": "Busca imóveis reais no Rio Grande do Norte aplicando filtros e ordenação.\n\nParâmetros de filtro (todos opcionais):\n- ``preco_maximo``: preço máximo em reais (BRL).\n- ``tipo_imovel``: ``\"casa\"``, ``\"apartamento\"`` ou ``\"terreno\"``.\n- ``cidade``: nome ou trecho da cidade (sem acentos/maiúsculas, ex.: \"Mossoro\").\n  Opcional: DEIXE OMITIDO/None para buscar em todo o Rio Grande do Norte — não passe\n  'Rio Grande do Norte' nem assuma 'Natal' quando o usuário não citar uma cidade\n  específica.\n- ``bairro``: nome ou trecho do bairro (sem acentos/maiúsculas).\n- ``fonte``: origem/imobiliária do anúncio (ex.: \"caixa\", \"pereseperes\").\n  Opcional: omita se o usuário não especificou a origem.\n- ``segmento_mercado``: ``\"caixa\"`` ou ``\"imobiliaria\"``.\n- ``quartos_minimo``: quantidade mínima de quartos.\n- ``aceita_financiamento``: ``True`` para imóveis financiáveis, ``False`` para não.\n- ``ordenar_por``: ``\"mais_barato\"``, ``\"maior_desconto\"``, ``\"maior_area\"``,\n  ``\"menor_preco_m2\"`` ou ``\"menor_p_vp\"``.\n\nRetorna ``total_encontrados`` e os 5 primeiros imóveis em ``imoveis``.\nCite sempre o ``imovel_id`` (formato rXXX) de todo imóvel mencionado ao usuário.",
+   "properties": {
+    "aceita_financiamento": {
+     "default": null,
+     "type": "boolean"
+    },
+    "bairro": {
+     "default": null,
+     "type": "string"
+    },
+    "cidade": {
+     "default": null,
+     "type": "string"
+    },
+    "fonte": {
+     "default": null,
+     "type": "string"
+    },
+    "ordenar_por": {
+     "default": "mais_barato",
+     "enum": [
+      "mais_barato",
+      "maior_desconto",
+      "maior_area",
+      "menor_preco_m2",
+      "menor_p_vp"
+     ],
+     "type": "string"
+    },
+    "preco_maximo": {
+     "default": null,
+     "type": "number"
+    },
+    "quartos_minimo": {
+     "default": null,
+     "type": "integer"
+    },
+    "segmento_mercado": {
+     "default": null,
+     "enum": [
+      "caixa",
+      "imobiliaria"
+     ],
+     "type": "string"
+    },
+    "tipo_imovel": {
+     "default": null,
+     "enum": [
+      "casa",
+      "apartamento",
+      "terreno"
+     ],
+     "type": "string"
+    }
+   },
+   "title": "buscar_imoveis",
+   "type": "object"
+  },
+  "description": "Busca imóveis reais no Rio Grande do Norte aplicando filtros e ordenação.\n\nParâmetros de filtro (todos opcionais):\n- ``preco_maximo``: preço máximo em reais (BRL).\n- ``tipo_imovel``: ``\"casa\"``, ``\"apartamento\"`` ou ``\"terreno\"``.\n- ``cidade``: nome ou trecho da cidade (sem acentos/maiúsculas, ex.: \"Mossoro\").\n  Opcional: DEIXE OMITIDO/None para buscar em todo o Rio Grande do Norte — não passe\n  'Rio Grande do Norte' nem assuma 'Natal' quando o usuário não citar uma cidade\n  específica.\n- ``bairro``: nome ou trecho do bairro (sem acentos/maiúsculas).\n- ``fonte``: origem/imobiliária do anúncio (ex.: \"caixa\", \"pereseperes\").\n  Opcional: omita se o usuário não especificou a origem.\n- ``segmento_mercado``: ``\"caixa\"`` ou ``\"imobiliaria\"``.\n- ``quartos_minimo``: quantidade mínima de quartos.\n- ``aceita_financiamento``: ``True`` para imóveis financiáveis, ``False`` para não.\n- ``ordenar_por``: ``\"mais_barato\"``, ``\"maior_desconto\"``, ``\"maior_area\"``,\n  ``\"menor_preco_m2\"`` ou ``\"menor_p_vp\"``.\n\nRetorna ``total_encontrados`` e os 5 primeiros imóveis em ``imoveis``.\nCite sempre o ``imovel_id`` (formato rXXX) de todo imóvel mencionado ao usuário.",
+  "name": "buscar_imoveis"
+ },
+ {
+  "args_schema": {
+   "description": "Retorna todos os detalhes cadastrais e indicadores de valuation de um único imóvel.\n\nInclui cidade, bairro, fonte, segmento de mercado, modalidade de venda, status de\nfinanciamento, área em m², quartos, banheiros, vagas de garagem, avaliação oficial,\npercentual de desconto, referência mediana de R$/m² (e seu nível hierárquico),\nP/VP de mercado, P/VP Caixa, economia/deságio e preço por quarto.\nCite sempre o ``imovel_id`` na resposta.",
+   "properties": {
+    "imovel_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "imovel_id"
+   ],
+   "title": "detalhes_imovel",
+   "type": "object"
+  },
+  "description": "Retorna todos os detalhes cadastrais e indicadores de valuation de um único imóvel.\n\nInclui cidade, bairro, fonte, segmento de mercado, modalidade de venda, status de\nfinanciamento, área em m², quartos, banheiros, vagas de garagem, avaliação oficial,\npercentual de desconto, referência mediana de R$/m² (e seu nível hierárquico),\nP/VP de mercado, P/VP Caixa, economia/deságio e preço por quarto.\nCite sempre o ``imovel_id`` na resposta.",
+  "name": "detalhes_imovel"
+ },
+ {
+  "args_schema": {
+   "description": "Compara de 2 a 4 imóveis lado a lado e já calcula o vencedor em cada critério.\n\nRetorna os dados completos dos imóveis encontrados, o dicionário\n``melhor_em_cada_criterio`` (com listas de ``imovel_id`` vencedores em cada métrica,\nusando P/VP mediano hierárquico e ignorando valores ausentes) e ``nao_encontrados``\npara códigos inexistentes.",
+   "properties": {
+    "imoveis_ids": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "imoveis_ids"
+   ],
+   "title": "comparar_imoveis",
+   "type": "object"
+  },
+  "description": "Compara de 2 a 4 imóveis lado a lado e já calcula o vencedor em cada critério.\n\nRetorna os dados completos dos imóveis encontrados, o dicionário\n``melhor_em_cada_criterio`` (com listas de ``imovel_id`` vencedores em cada métrica,\nusando P/VP mediano hierárquico e ignorando valores ausentes) e ``nao_encontrados``\npara códigos inexistentes.",
+  "name": "comparar_imoveis"
+ },
+ {
+  "args_schema": {
+   "description": "Calcula a análise financeira completa e de financiamento de um único imóvel.\n\nRetorna preço por m², mediana regional de referência (e seu nível hierárquico),\nValor Patrimonial estimado, índices P/VP Caixa e P/VP de mercado com classificação\n(``desagio``, ``agio`` ou ``par``), economia absoluta em reais, preço por quarto,\nestimativa de entrada (20%) e custos estimados de ITBI + registro (4,5%).",
+   "properties": {
+    "imovel_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "imovel_id"
+   ],
+   "title": "avaliar_investimento",
+   "type": "object"
+  },
+  "description": "Calcula a análise financeira completa e de financiamento de um único imóvel.\n\nRetorna preço por m², mediana regional de referência (e seu nível hierárquico),\nValor Patrimonial estimado, índices P/VP Caixa e P/VP de mercado com classificação\n(``desagio``, ``agio`` ou ``par``), economia absoluta em reais, preço por quarto,\nestimativa de entrada (20%) e custos estimados de ITBI + registro (4,5%).",
+  "name": "avaliar_investimento"
+ },
+ {
+  "args_schema": {
+   "description": "Simula compra financiada (SAC ou PRICE) ou à vista e custos cartoriais de um imóvel.\n\nParâmetros:\n- ``imovel_id``: código do imóvel (formato ``\"rXXX\"``) — único parâmetro obrigatório.\n- ``entrada_pct``: percentual de entrada entre 0 (inclusive) e 100 (exclusive)\n  (opcional, padrão ``20.0``).\n- ``prazo_meses``: prazo do financiamento entre 1 e 420 meses (opcional, padrão ``360``).\n- ``taxa_juros_anual_pct``: taxa de juros nominal anual entre 0 e 35%\n  (opcional, padrão ``10.5``).\n- ``sistema``: sistema de amortização ``\"SAC\"`` ou ``\"PRICE\"`` (opcional, padrão ``\"SAC\"``).\n\nApenas ``imovel_id`` é obrigatório; todos os demais parâmetros são opcionais (padrões:\nentrada_pct=20.0, prazo_meses=360, taxa_juros_anual_pct=10.5, sistema='SAC'). Se o\nusuário não informar a taxa de juros ou o sistema, omita esses parâmetros para usar o\npadrão. Pode ser chamada diretamente com o ``imovel_id`` (a ferramenta já valida\nexistência e elegibilidade a financiamento), incluindo estimativa de ITBI/registro\n(4,5%) e comissão de leiloeiro (5% quando aplicável).",
+   "properties": {
+    "entrada_pct": {
+     "default": 20.0,
+     "type": "number"
+    },
+    "imovel_id": {
+     "type": "string"
+    },
+    "prazo_meses": {
+     "default": 360,
+     "type": "integer"
+    },
+    "sistema": {
+     "default": "SAC",
+     "enum": [
+      "SAC",
+      "PRICE"
+     ],
+     "type": "string"
+    },
+    "taxa_juros_anual_pct": {
+     "default": 10.5,
+     "type": "number"
+    }
+   },
+   "required": [
+    "imovel_id"
+   ],
+   "title": "simular_compra_financiamento",
+   "type": "object"
+  },
+  "description": "Simula compra financiada (SAC ou PRICE) ou à vista e custos cartoriais de um imóvel.\n\nParâmetros:\n- ``imovel_id``: código do imóvel (formato ``\"rXXX\"``) — único parâmetro obrigatório.\n- ``entrada_pct``: percentual de entrada entre 0 (inclusive) e 100 (exclusive)\n  (opcional, padrão ``20.0``).\n- ``prazo_meses``: prazo do financiamento entre 1 e 420 meses (opcional, padrão ``360``).\n- ``taxa_juros_anual_pct``: taxa de juros nominal anual entre 0 e 35%\n  (opcional, padrão ``10.5``).\n- ``sistema``: sistema de amortização ``\"SAC\"`` ou ``\"PRICE\"`` (opcional, padrão ``\"SAC\"``).\n\nApenas ``imovel_id`` é obrigatório; todos os demais parâmetros são opcionais (padrões:\nentrada_pct=20.0, prazo_meses=360, taxa_juros_anual_pct=10.5, sistema='SAC'). Se o\nusuário não informar a taxa de juros ou o sistema, omita esses parâmetros para usar o\npadrão. Pode ser chamada diretamente com o ``imovel_id`` (a ferramenta já valida\nexistência e elegibilidade a financiamento), incluindo estimativa de ITBI/registro\n(4,5%) e comissão de leiloeiro (5% quando aplicável).",
+  "name": "simular_compra_financiamento"
+ },
+ {
+  "args_schema": {
+   "description": "Calcula estatísticas agregadas de mercado sobre TODO o estoque filtrado.\n\nTodos os parâmetros de filtro são opcionais; omitir ``cidade`` agrega as estatísticas\nsobre todo o catálogo do Rio Grande do Norte. Ao contrário de ``buscar_imoveis``\n(limitado aos 5 primeiros resultados), esta ferramenta analisa todos os imóveis que\natendem aos filtros informados e retorna contagens por tipo e segmento, estatísticas de\npreço, preço por m² (incluindo mediana), área em m², descontos da Caixa e distribuição\nde elegibilidade a financiamento.",
+   "properties": {
+    "aceita_financiamento": {
+     "default": null,
+     "type": "boolean"
+    },
+    "bairro": {
+     "default": null,
+     "type": "string"
+    },
+    "cidade": {
+     "default": null,
+     "type": "string"
+    },
+    "fonte": {
+     "default": null,
+     "type": "string"
+    },
+    "segmento_mercado": {
+     "default": null,
+     "enum": [
+      "caixa",
+      "imobiliaria"
+     ],
+     "type": "string"
+    },
+    "tipo_imovel": {
+     "default": null,
+     "enum": [
+      "casa",
+      "apartamento",
+      "terreno"
+     ],
+     "type": "string"
+    }
+   },
+   "title": "estatisticas_mercado",
+   "type": "object"
+  },
+  "description": "Calcula estatísticas agregadas de mercado sobre TODO o estoque filtrado.\n\nTodos os parâmetros de filtro são opcionais; omitir ``cidade`` agrega as estatísticas\nsobre todo o catálogo do Rio Grande do Norte. Ao contrário de ``buscar_imoveis``\n(limitado aos 5 primeiros resultados), esta ferramenta analisa todos os imóveis que\natendem aos filtros informados e retorna contagens por tipo e segmento, estatísticas de\npreço, preço por m² (incluindo mediana), área em m², descontos da Caixa e distribuição\nde elegibilidade a financiamento.",
+  "name": "estatisticas_mercado"
+ }
+]

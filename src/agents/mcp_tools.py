@@ -24,6 +24,33 @@ from src.agents.config import DEFAULT_SERVER_SCRIPT
 
 ERROR_PREFIX = "ERRO"
 
+# O servidor expõe também ferramentas geoespaciais (uso do dashboard); os agentes do
+# benchmark enxergam somente estas 6, para manter o benchmark gravado comparável.
+BENCHMARK_TOOL_NAMES: tuple[str, ...] = (
+    "buscar_imoveis",
+    "detalhes_imovel",
+    "comparar_imoveis",
+    "avaliar_investimento",
+    "simular_compra_financiamento",
+    "estatisticas_mercado",
+)
+
+# Parâmetros que o servidor aceita hoje, mas que não existiam na `main`. São removidos do
+# esquema de entrada visto pelo LLM para que nomes, descrições e esquemas das ferramentas do
+# benchmark sigam idênticos aos do experimento gravado (o servidor continua aceitando-os).
+BENCHMARK_HIDDEN_PARAMS: dict[str, frozenset[str]] = {
+    "buscar_imoveis": frozenset({"area_minima", "deslocamento"}),
+}
+
+
+def ocultar_parametros_novos(name: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """Cópia do esquema de entrada sem os parâmetros de ``BENCHMARK_HIDDEN_PARAMS``."""
+    ocultos = BENCHMARK_HIDDEN_PARAMS.get(name, frozenset())
+    if not ocultos or "properties" not in schema:
+        return schema
+    props = {k: v for k, v in schema["properties"].items() if k not in ocultos}
+    return {**schema, "properties": props}
+
 
 def _strip_nulls(schema: Any) -> Any:
     """Simplify ``anyOf: [{type: X}, {type: null}]`` into ``{type: X}`` for small models."""
@@ -73,7 +100,7 @@ class MCPToolkit:
         self._client = fastmcp.Client(transport)
         await self._client.__aenter__()
         raw_tools = await self._client.list_tools()
-        self.tools = [self._make_tool(t) for t in raw_tools]
+        self.tools = [self._make_tool(t) for t in raw_tools if t.name in BENCHMARK_TOOL_NAMES]
         return self
 
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
@@ -93,6 +120,7 @@ class MCPToolkit:
         schema = getattr(mcp_tool, "input_schema", None) or {"type": "object", "properties": {}}
         schema = _strip_nulls(dict(schema))
         schema.pop("additionalProperties", None)
+        schema = ocultar_parametros_novos(name, schema)
         schema.setdefault("title", name)
         schema.setdefault("description", mcp_tool.description or name)
 
