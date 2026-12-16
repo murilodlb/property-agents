@@ -31,59 +31,63 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup, Tag
 
-from data.scraping.locations import (
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from data.scraping.locations import (  # noqa: E402
     _CODE_IN_TEXT_RE as _CODE_IN_TEXT_RE,
 )
-from data.scraping.locations import (
+from data.scraping.locations import (  # noqa: E402
     CAIXA_CITY_MAP as CAIXA_CITY_MAP,
 )
-from data.scraping.locations import (
+from data.scraping.locations import (  # noqa: E402
     KNOWN_NEIGHBORHOODS as KNOWN_NEIGHBORHOODS,
 )
-from data.scraping.locations import (
+from data.scraping.locations import (  # noqa: E402
     KNOWN_RN_CITIES as KNOWN_RN_CITIES,
 )
-from data.scraping.locations import (
+from data.scraping.locations import (  # noqa: E402
     detect_city_and_neighborhood as detect_city_and_neighborhood,
 )
-from data.scraping.locations import (
+from data.scraping.locations import (  # noqa: E402
     detect_foreign_state as detect_foreign_state,
 )
-from data.scraping.locations import (
+from data.scraping.locations import (  # noqa: E402
     normalize_city_name as normalize_city_name,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     extract_annotated_card_text as extract_annotated_card_text,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     extract_metrics_from_text as extract_metrics_from_text,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     extract_room_counts as extract_room_counts,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     is_terreno_url as is_terreno_url,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     normalize_prop_type as normalize_prop_type,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     parse_brl_number as parse_brl_number,
 )
-from data.scraping.metrics import (
+from data.scraping.metrics import (  # noqa: E402
     resolve_prop_type as resolve_prop_type,
 )
-from data.scraping.pagination_and_sitemaps import (
+from data.scraping.pagination_and_sitemaps import (  # noqa: E402
     discover_next_page_url,
     fetch_sitemap_listing_urls,
 )
-from data.scraping.registry import (
+from data.scraping.registry import (  # noqa: E402
     AGGREGATOR_SOURCES as AGGREGATOR_SOURCES,
 )
-from data.scraping.registry import (
+from data.scraping.registry import (  # noqa: E402
     DOMAIN_CONFIGS as DOMAIN_CONFIGS,
 )
-from data.scraping.registry import (
+from data.scraping.registry import (  # noqa: E402
     RN_AGENCY_REGISTRY,
     build_default_agency_urls,
     normalize_domain,
