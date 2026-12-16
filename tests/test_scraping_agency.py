@@ -964,3 +964,115 @@ def test_discover_rn_agencies_cli_writes_productive_urls_file(
     assert exit_code == 0
     assert _read_urls_file(str(out_file)) == ["https://boaagencia.com.br/imoveis/a-venda"]
 
+
+def test_probe_agency_domain_enforces_live_delay_and_robots_txt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # (a) Default live delay_s >= 1.0 when fetch_fn is None
+    sleep_calls: list[float] = []
+    monkeypatch.setattr("data.scrape_real_properties.time.sleep", sleep_calls.append)
+    monkeypatch.setattr(
+        AgencyScraper,
+        "_fetch",
+        lambda _self, _url: ("not_found", None),
+    )
+    dead_report = probe_agency_domain("exemplo-delay.com.br")
+    assert dead_report.status == "unreachable"
+    assert len(sleep_calls) >= 5  # robots.txt + 4 PROBE_PATHS + sitemap probes
+    assert all(delay >= 1.0 for delay in sleep_calls)
+
+    # (b) robots.txt Disallow blocks catalog/card/sitemap URLs, caches robots.txt, and
+    # external-domain card URLs are never fetched
+    robots_txt = (
+        "User-agent: *\n"
+        "Disallow: /imoveis/a-venda\n"
+        "Disallow: /imovel/privado-\n"
+        "Sitemap: https://respeitarobots.com.br/sitemap.xml\n"
+    )
+    home_html = """
+    <html><body>
+      <article class="property-card">
+        <h3>Casa Privada em Tirol</h3>
+        <a href="/imovel/privado-1">Ver</a>
+        <span>R$ 450.000,00 - Natal - RN</span>
+      </article>
+      <article class="property-card">
+        <h3>Casa Externa</h3>
+        <a href="https://externo.com.br/imovel/casa-ext">Ver</a>
+        <span>R$ 460.000,00 - Natal - RN</span>
+      </article>
+      <article class="property-card">
+        <h3>Casa Aberta em Tirol</h3>
+        <a href="/imovel/casa-tirol-2">Ver</a>
+        <span>R$ 520.000,00 - Natal - RN</span>
+      </article>
+    </body></html>
+    """
+    sitemap_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://respeitarobots.com.br/imovel/privado-99</loc></url>
+      <url><loc>https://respeitarobots.com.br/imovel/casa-natal-3</loc></url>
+    </urlset>"""
+    detail_html = """
+    <html>
+      <head><title>Casa em Tirol, Natal - RN</title></head>
+      <body><h1>Casa Tirol</h1><div>160 m² - 3 quartos - 2 banheiros - R$ 520.000,00</div></body>
+    </html>
+    """
+    pages = {
+        "https://respeitarobots.com.br/robots.txt": _mock_resp(robots_txt),
+        "https://respeitarobots.com.br/": _mock_resp(home_html),
+        "https://respeitarobots.com.br/imoveis/a-venda": _mock_resp(detail_html),
+        "https://respeitarobots.com.br/sitemap.xml": _mock_resp(sitemap_xml),
+        "https://respeitarobots.com.br/imovel/privado-1": _mock_resp(detail_html),
+        "https://respeitarobots.com.br/imovel/privado-99": _mock_resp(detail_html),
+        "https://respeitarobots.com.br/imovel/casa-tirol-2": _mock_resp(detail_html),
+        "https://respeitarobots.com.br/imovel/casa-natal-3": _mock_resp(detail_html),
+    }
+    fetched_urls: list[str] = []
+
+    def _tracking_fetch(url: str) -> tuple[str, MagicMock | None]:
+        fetched_urls.append(url)
+        return ("ok", pages[url]) if url in pages else ("not_found", None)
+
+    report = probe_agency_domain(
+        "respeitarobots.com.br",
+        fetch_fn=_tracking_fetch,
+        sample_detail_limit=5,
+    )
+    assert fetched_urls.count("https://respeitarobots.com.br/robots.txt") == 1
+    assert "https://respeitarobots.com.br/imoveis/a-venda" not in fetched_urls
+    assert "https://respeitarobots.com.br/imovel/privado-1" not in fetched_urls
+    assert "https://respeitarobots.com.br/imovel/privado-99" not in fetched_urls
+    assert "https://externo.com.br/imovel/casa-ext" not in fetched_urls
+    assert "https://respeitarobots.com.br/imovel/casa-tirol-2" in fetched_urls
+    assert "https://respeitarobots.com.br/imovel/casa-natal-3" in fetched_urls
+    assert report.status == "productive"
+    assert report.valid_rn_sample >= 1
+
+    # (c) 401/403 on robots.txt marks domain blocked immediately without probing catalog paths
+    blocked_fetches: list[str] = []
+    blocked_rep = probe_agency_domain(
+        "robotsbloqueado.com.br",
+        fetch_fn=lambda u: (blocked_fetches.append(u) or ("blocked", None)),
+    )
+    assert blocked_rep.status == "blocked"
+    assert blocked_fetches == ["https://robotsbloqueado.com.br/robots.txt"]
+
+    # (d) 404 on robots.txt proceeds with all paths allowed
+    no_robots_pages = {
+        "https://semrobots.com.br/": _mock_resp(
+            """<html><body><article class="property-card">
+              <h3>Apartamento em Lagoa Nova, Natal - RN</h3>
+              <a href="/imovel/apto-10">Ver</a>
+              <span>R$ 410.000,00 - 85 m² - 2 quartos - 2 banheiros</span>
+            </article></body></html>"""
+        ),
+    }
+    def _no_robots_fetch(url: str) -> tuple[str, MagicMock | None]:
+        return ("ok", no_robots_pages[url]) if url in no_robots_pages else ("not_found", None)
+
+    no_robots_rep = probe_agency_domain("semrobots.com.br", fetch_fn=_no_robots_fetch)
+    assert no_robots_rep.status == "productive"
+    assert no_robots_rep.recommended_urls == ["https://semrobots.com.br/"]
+

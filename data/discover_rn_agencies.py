@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup, Tag
@@ -27,7 +28,10 @@ from data.scrape_real_properties import (  # noqa: E402
     _canonical_url,
     sanitize_items,
 )
-from data.scraping.pagination_and_sitemaps import fetch_sitemap_listing_urls  # noqa: E402
+from data.scraping.pagination_and_sitemaps import (  # noqa: E402
+    _parse_robots,
+    fetch_sitemap_listing_urls,
+)
 from data.scraping.registry import get_site_spec, normalize_domain  # noqa: E402
 
 log = logging.getLogger("discover_rn_agencies")
@@ -170,6 +174,36 @@ def _dedupe_urls(urls: Sequence[str]) -> list[str]:
     return deduped
 
 
+def _resp_bytes(resp: requests.Response | None) -> bytes | None:
+    """Extract raw response bytes from a Response-like object, or None."""
+    if resp is None:
+        return None
+    raw_content = getattr(resp, "content", None)
+    if isinstance(raw_content, bytes):
+        return raw_content
+    raw_text = getattr(resp, "text", None)
+    return raw_text.encode("utf-8") if isinstance(raw_text, str) else None
+
+
+def _is_valid_same_domain_detail_url(
+    url: str,
+    domain: str,
+    probe_url: str,
+    rp: RobotFileParser | None,
+) -> bool:
+    """True when ``url`` is an allowed same-domain HTTP(S) URL distinct from ``probe_url``."""
+    if not url:
+        return False
+    parts = urlsplit(url)
+    if parts.scheme.lower() not in {"http", "https"} or not parts.netloc:
+        return False
+    if normalize_domain(url) != domain:
+        return False
+    if _canonical_url(url) == _canonical_url(probe_url):
+        return False
+    return rp is None or rp.can_fetch("*", url)
+
+
 def probe_agency_domain(
     domain_or_url: str,
     *,
@@ -178,7 +212,8 @@ def probe_agency_domain(
 ) -> ProbeReport:
     """Probe standard catalog paths, XML sitemaps, and sample detail pages for RN listings.
 
-    Never bypasses HTTP 401/403 blocks: any blocked response terminates probing cleanly and
+    Respects ``robots.txt`` Disallow rules before probing catalog or detail URLs and never
+    bypasses HTTP 401/403 blocks: any blocked response terminates probing cleanly and
     returns ``status="blocked"`` when no productive catalog was accessed.
     """
     origin, domain = _origin_and_domain(domain_or_url)
@@ -187,11 +222,18 @@ def probe_agency_domain(
 
     scraper = AgencyScraper(
         urls=[],
-        delay_s=0.0 if fetch_fn is not None else 0.5,
+        delay_s=0.0 if fetch_fn is not None else 1.0,
         max_retries=2,
         strict_rn_domains={domain},
     )
     fetch = fetch_fn if fetch_fn is not None else scraper._fetch_throttled
+
+    robots_url = f"{origin}/robots.txt"
+    robots_status, robots_resp = fetch(robots_url)
+    if robots_status == "blocked":
+        return ProbeReport(domain=domain, status="blocked")
+    robots_bytes = _resp_bytes(robots_resp) if robots_status == "ok" else None
+    _, rp = _parse_robots(origin, lambda _u: robots_bytes)
 
     saw_ok = False
     saw_blocked = False
@@ -203,6 +245,9 @@ def probe_agency_domain(
 
     for path in PROBE_PATHS:
         probe_url = f"{origin}{path}"
+        if rp is not None and not rp.can_fetch("*", probe_url):
+            log.debug("Ignorando %s por regra de robots.txt", probe_url)
+            continue
         status, resp = fetch(probe_url)
         if status == "blocked":
             saw_blocked = True
@@ -226,7 +271,7 @@ def probe_agency_domain(
             if sig not in seen_card_sigs:
                 seen_card_sigs.add(sig)
                 catalog_items.append(item)
-            if item.url and _canonical_url(item.url) != _canonical_url(probe_url):
+            if _is_valid_same_domain_detail_url(item.url, domain, probe_url, rp):
                 card_detail_to_catalog.setdefault(item.url, probe_url)
 
         if sanitize_items(page_items):
@@ -237,19 +282,17 @@ def probe_agency_domain(
 
     def _fetch_bytes(target_url: str) -> bytes | None:
         nonlocal saw_blocked
+        if target_url == robots_url:
+            return robots_bytes
         if saw_blocked:
             return None
         st, resp = fetch(target_url)
         if st == "blocked":
             saw_blocked = True
             return None
-        if st != "ok" or resp is None:
+        if st != "ok":
             return None
-        raw_content = getattr(resp, "content", None)
-        if isinstance(raw_content, bytes):
-            return raw_content
-        raw_text = getattr(resp, "text", None)
-        return raw_text.encode("utf-8") if isinstance(raw_text, str) else None
+        return _resp_bytes(resp)
 
     sitemap_urls = (
         [] if saw_blocked else fetch_sitemap_listing_urls(origin, _fetch_bytes, max_urls=120)
@@ -269,6 +312,9 @@ def probe_agency_domain(
 
     if not saw_blocked and sample_detail_limit > 0:
         for detail_url in detail_candidates[:sample_detail_limit]:
+            if rp is not None and not rp.can_fetch("*", detail_url):
+                log.debug("Ignorando detalhe %s por regra de robots.txt", detail_url)
+                continue
             st, resp = fetch(detail_url)
             if st == "blocked":
                 saw_blocked = True
