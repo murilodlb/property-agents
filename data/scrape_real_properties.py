@@ -77,6 +77,17 @@ from data.scraping.pagination_and_sitemaps import (
     discover_next_page_url,
     fetch_sitemap_listing_urls,
 )
+from data.scraping.registry import (
+    AGGREGATOR_SOURCES as AGGREGATOR_SOURCES,
+)
+from data.scraping.registry import (
+    DOMAIN_CONFIGS as DOMAIN_CONFIGS,
+)
+from data.scraping.registry import (
+    RN_AGENCY_REGISTRY,
+    build_default_agency_urls,
+    normalize_domain,
+)
 
 log = logging.getLogger("scrape_real_properties")
 
@@ -86,26 +97,7 @@ class ScrapeError(Exception):
 
 
 # ─── DEFAULT LOCAL NATAL / RN AGENCY URLS ───────────────────────────────────
-# Add any local real estate agency search/catalog URLs here:
-DEFAULT_AGENCY_URLS: list[str] = [
-    "https://ibeda.com.br/imoveis/a-venda/natal-rn/ponta-negra",
-    "https://ibeda.com.br/imoveis/a-venda/natal-rn",
-    "https://www.pereseperes.com.br/imoveis/a-venda/apartamento/natal/ponta-negra",
-    "https://www.pereseperes.com.br/imoveis/a-venda/casa/natal",
-    "https://www.imoveispontanegra.com.br/",
-    "https://suzananeryimoveis.com.br/comprar-ou-alugar/rn/natal/ponta-negra/",
-    "https://emobiimobiliaria.com.br/",
-    # Land-focused (terreno) listings across Natal and Greater Natal
-    "https://www.pereseperes.com.br/imoveis/a-venda/terreno/natal",
-    "https://www.gilmaramaralimoveis.com.br/imoveis/a-venda/terreno",
-    "https://www.dnnegociosimobiliarios.com.br/imoveis/a-venda/terreno",
-    "https://www.marizaldaimoveis.com.br/imoveis/a-venda/terreno/parnamirim",
-    "https://portal.kenlo.com.br/imoveis/a-venda/terreno/parnamirim",
-    "https://suzananeryimoveis.com.br/comprar/parnamirim/centro/terreno",
-    "https://suzananeryimoveis.com.br/comprar/rn/nisia-floresta/centro/terreno/",
-    "https://ibeda.com.br/terreno-lote-em-condominio/a-venda/natal-rn/ponta-negra",
-    "https://ibeda.com.br/terreno-lote-em-condominio/a-venda/parnamirim-rn/pium-distrito-litoral",
-]
+DEFAULT_AGENCY_URLS: list[str] = build_default_agency_urls()
 
 CAIXA_RN_CSV_URL = "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_RN.csv"
 
@@ -117,19 +109,6 @@ HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
 }
-
-# Optional domain-specific overrides if you want to pin exact CSS selectors for a new agency
-DOMAIN_CONFIGS: dict[str, dict[str, str]] = {
-    # Example format:
-    # "myagency.com.br": {
-    #     "card": "div.property-card",
-    #     "title": "h2.property-title",
-    #     "price": "span.property-price",
-    # }
-}
-
-# Multi-state or portal sources where unknown/ambiguous cities must never default to Natal.
-AGGREGATOR_SOURCES: tuple[str, ...] = ("portal.kenlo.com.br",)
 
 
 @dataclass
@@ -478,6 +457,8 @@ class AgencyScraper:
         max_sitemap_urls: int = 120,
         sitemap_fallback_threshold: int = 5,
         strict_rn_domains: set[str] | None = None,
+        default_city_by_domain: dict[str, str] | None = None,
+        force_sitemap_domains: set[str] | None = None,
     ):
         self.urls = [u.strip() for u in urls if u.strip()]
         self.max_pages = max_pages
@@ -490,7 +471,28 @@ class AgencyScraper:
         self.max_sitemap_urls = max_sitemap_urls
         self.sitemap_fallback_threshold = sitemap_fallback_threshold
         self.strict_rn_domains: set[str] = (
-            set(AGGREGATOR_SOURCES) if strict_rn_domains is None else set(strict_rn_domains)
+            {
+                spec.domain
+                for spec in RN_AGENCY_REGISTRY
+                if spec.strict_rn or spec.is_aggregator
+            }
+            if strict_rn_domains is None
+            else {normalize_domain(d) for d in strict_rn_domains}
+        )
+        self.default_city_by_domain: dict[str, str] = (
+            {spec.domain: spec.default_city for spec in RN_AGENCY_REGISTRY}
+            if default_city_by_domain is None
+            else {normalize_domain(k): v for k, v in default_city_by_domain.items()}
+        )
+        self.force_sitemap_domains: set[str] = (
+            {spec.domain for spec in RN_AGENCY_REGISTRY if spec.force_sitemap}
+            | {
+                normalize_domain(d)
+                for d, cfg in DOMAIN_CONFIGS.items()
+                if str(cfg.get("force_sitemap", "")).lower() in ("1", "true", "yes")
+            }
+            if force_sitemap_domains is None
+            else {normalize_domain(d) for d in force_sitemap_domains}
         )
         self.session = requests.Session()
         self.session.headers.update(HEADERS)
@@ -498,6 +500,12 @@ class AgencyScraper:
         self.card_errors = 0
         self._catalog_urls: set[str] = set()
         self._fetched_detail_urls: set[str] = set()
+
+    def _default_city_for(self, domain: str) -> str:
+        return self.default_city_by_domain.get(normalize_domain(domain), "Natal")
+
+    def _is_strict_rn_domain(self, domain: str) -> bool:
+        return normalize_domain(domain) in self.strict_rn_domains
 
     # ── networking ──────────────────────────────────────────────────────────
 
@@ -628,8 +636,9 @@ class AgencyScraper:
             return None
         city, nb = detect_city_and_neighborhood(
             full_text,
+            default_city=self._default_city_for(domain),
             fallbacks=[urlparse(node_url).path, page_url],
-            strict_rn=strict_rn or (domain in self.strict_rn_domains),
+            strict_rn=strict_rn or self._is_strict_rn_domain(domain),
         )
         metrics = extract_metrics_from_text(full_text, prop_type=ptype)
         return RawProperty(
@@ -711,8 +720,9 @@ class AgencyScraper:
         # catalog URL (a Parnamirim search page can contain Nísia Floresta listings).
         city, nb = detect_city_and_neighborhood(
             text,
+            default_city=self._default_city_for(domain),
             fallbacks=[link_path, page_url],
-            strict_rn=(domain in self.strict_rn_domains),
+            strict_rn=self._is_strict_rn_domain(domain),
         )
         metrics = extract_metrics_from_text(f"{annotated} {link_path}", prop_type=ptype)
         ext_code = _extract_external_code(combined_context)
@@ -747,7 +757,7 @@ class AgencyScraper:
         seen_signatures: set[tuple[str, float | None]] = set()
 
         # Check custom domain selector first, else fallback to common card containers
-        cfg = DOMAIN_CONFIGS.get(domain, {})
+        cfg = DOMAIN_CONFIGS.get(domain) or DOMAIN_CONFIGS.get(normalize_domain(domain), {})
         if "card" in cfg:
             candidates = soup.select(cfg["card"])
         else:
@@ -864,6 +874,7 @@ class AgencyScraper:
         url_path: str,
         *,
         strict_rn: bool,
+        default_city: str = "Natal",
     ) -> RawProperty:
         """Fill missing metrics, location, or external_code on a JSON-LD detail item."""
         combined = f"{detail_text} {url_path}"
@@ -877,6 +888,7 @@ class AgencyScraper:
         if not item.city or not item.neighborhood:
             det_city, det_nb = detect_city_and_neighborhood(
                 detail_text,
+                default_city=default_city,
                 fallbacks=[url_path],
                 strict_rn=strict_rn,
             )
@@ -897,7 +909,8 @@ class AgencyScraper:
         strict_rn: bool = False,
     ) -> RawProperty | None:
         """Parse a full property detail page via JSON-LD fast path or HTML fallback."""
-        effective_strict = strict_rn or (domain in self.strict_rn_domains)
+        effective_strict = strict_rn or self._is_strict_rn_domain(domain)
+        default_city = self._default_city_for(domain)
         soup_raw = BeautifulSoup(html, "html.parser")
         cleaned_soup = _clean_detail_soup(html)
         detail_text = self._detail_text_from_soup(cleaned_soup)
@@ -906,7 +919,11 @@ class AgencyScraper:
         for item in self._extract_json_ld(soup_raw, domain, url, strict_rn=effective_strict):
             if _urls_match(item.url, url):
                 return self._enrich_json_ld_item(
-                    item, detail_text, url_path, strict_rn=effective_strict
+                    item,
+                    detail_text,
+                    url_path,
+                    strict_rn=effective_strict,
+                    default_city=default_city,
                 )
 
         title_tag_text = (
@@ -943,6 +960,7 @@ class AgencyScraper:
 
         city, nb = detect_city_and_neighborhood(
             detail_text,
+            default_city=default_city,
             fallbacks=[url_path],
             strict_rn=effective_strict,
         )
@@ -1072,7 +1090,7 @@ class AgencyScraper:
                     soup,
                     domain,
                     current_url,
-                    strict_rn=(domain in self.strict_rn_domains),
+                    strict_rn=self._is_strict_rn_domain(domain),
                 ) + self._extract_html_cards(soup, domain, current_url)
             except Exception as exc:
                 self._record_failure(current_url, f"HTML ilegível ({type(exc).__name__}: {exc})")
@@ -1160,7 +1178,7 @@ class AgencyScraper:
         self._fetched_detail_urls = set()
         urls_by_domain: dict[str, list[str]] = {}
         for base_url in self.urls:
-            domain = urlparse(base_url).netloc.replace("www.", "")
+            domain = normalize_domain(base_url)
             urls_by_domain.setdefault(domain, []).append(base_url)
 
         all_items: list[RawProperty] = []
@@ -1178,9 +1196,7 @@ class AgencyScraper:
                     any_unblocked = True
                 domain_items.extend(seed_items)
 
-            force_sitemap = str(
-                DOMAIN_CONFIGS.get(domain, {}).get("force_sitemap", "")
-            ).lower() in ("1", "true", "yes")
+            force_sitemap = domain in self.force_sitemap_domains
             if (
                 self.use_sitemaps
                 and any_unblocked

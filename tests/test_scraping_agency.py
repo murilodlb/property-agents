@@ -6,11 +6,20 @@ import pandas as pd
 import pytest
 from bs4 import BeautifulSoup, Tag
 
+from data.discover_rn_agencies import (
+    extract_candidate_domains_from_search_html,
+    probe_agency_domain,
+)
 from data.scrape_real_properties import AgencyScraper, RawProperty, sanitize_items
 from data.scraping.pagination_and_sitemaps import (
     discover_next_page_url,
     fetch_sitemap_listing_urls,
     is_sale_detail_url,
+)
+from data.scraping.registry import (
+    RN_AGENCY_REGISTRY,
+    build_default_agency_urls,
+    get_site_spec,
 )
 
 
@@ -717,4 +726,241 @@ def test_delay_s_enforced_across_sitemap_and_failed_detail_fetches(
     assert filled == 1
     assert len(enrich_fetches) == 3
     assert sleep_calls == [0.25] * 3
+
+
+def test_rn_agency_registry_covers_all_residential_types_and_cities() -> None:
+    urls = build_default_agency_urls()
+    domains = {spec.domain for spec in RN_AGENCY_REGISTRY}
+    # Existing 8 + newly added Natal/Parnamirim/Mossoró agencies
+    assert len(domains) >= 14
+    assert {
+        "pereseperes.com.br",
+        "gilmaramaralimoveis.com.br",
+        "dnnegociosimobiliarios.com.br",
+    } <= domains
+    assert {
+        "barettaimoveis.com.br",
+        "paivaefernandes.com.br",
+        "caiofernandes.com.br",
+        "nlimoveis.com.br",
+    } <= domains
+
+    # Previously terreno-only agencies now query apartamento and casa too
+    for dom in (
+        "gilmaramaralimoveis.com.br",
+        "dnnegociosimobiliarios.com.br",
+        "marizaldaimoveis.com.br",
+    ):
+        spec = get_site_spec(dom)
+        assert spec is not None
+        joined = " ".join(spec.seed_urls)
+        assert "apartamento" in joined and "casa" in joined and "terreno" in joined
+
+    # Aggregator portal.kenlo.com.br is marked strict_rn + is_aggregator and city-scoped
+    kenlo = get_site_spec("portal.kenlo.com.br")
+    assert kenlo is not None and kenlo.strict_rn is True and kenlo.is_aggregator is True
+    assert all(
+        any(
+            c in u
+            for c in ("natal", "parnamirim", "mossoro", "macaiba", "extremoz", "sao-goncalo")
+        )
+        for u in kenlo.seed_urls
+    )
+    assert len(urls) >= 35
+
+
+def test_probe_agency_domain_and_search_html_extractor() -> None:
+    search_html = """
+    <html><body>
+      <a href="https://www.zapimoveis.com.br/venda/rn+natal">Zap</a>
+      <a href="https://www.novaimobiliariarn.com.br/imoveis/a-venda/natal">Nova RN</a>
+      <a href="https://www.facebook.com/novaimobiliaria">FB</a>
+    </body></html>
+    """
+    cands = extract_candidate_domains_from_search_html(search_html)
+    assert "novaimobiliariarn.com.br" in cands
+    assert "zapimoveis.com.br" not in cands  # national anti-bot portals excluded
+    assert "facebook.com" not in cands
+
+    sitemap = """<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://novaimobiliariarn.com.br/imovel/casa-natal-id-1</loc></url>
+    </urlset>"""
+    detail = """<html><head><title>Casa em Tirol - Natal/RN</title>
+      <meta name="description" content="Casa 180 m², 3 suítes, 1 banheiro, R$ 550.000" />
+    </head><body><h1>Casa Tirol</h1><div>R$ 550.000</div></body></html>"""
+    fake_pages = {
+        "https://novaimobiliariarn.com.br/": ("ok", _mock_resp("<html></html>")),
+        "https://novaimobiliariarn.com.br/imoveis/a-venda": ("not_found", None),
+        "https://novaimobiliariarn.com.br/comprar": ("not_found", None),
+        "https://novaimobiliariarn.com.br/robots.txt": (
+            "ok",
+            _mock_resp("User-agent: *\nAllow: /\n"),
+        ),
+        "https://novaimobiliariarn.com.br/sitemap.xml": ("ok", _mock_resp(sitemap)),
+        "https://novaimobiliariarn.com.br/imovel/casa-natal-id-1": ("ok", _mock_resp(detail)),
+    }
+    report = probe_agency_domain(
+        "novaimobiliariarn.com.br",
+        fetch_fn=lambda u: fake_pages.get(u, ("not_found", None)),
+    )
+    assert report.status == "productive"
+    assert report.sitemap_url_count == 1
+    assert report.valid_rn_sample == 1
+    assert "https://novaimobiliariarn.com.br/" in report.recommended_urls
+
+    # Blocked (403) domain must be reported as blocked and NEVER recommended
+    blocked = probe_agency_domain(
+        "bloqueada.com.br",
+        fetch_fn=lambda u: ("blocked", None),
+    )
+    assert blocked.status == "blocked"
+    assert blocked.recommended_urls == []
+
+    # Registered RN domains, gov.br, wikipedia, loft, and wrapped DDG redirect links
+    extra_search = """
+    <html><body>
+      <a href="https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.outraagencia.com.br%2Fvenda">Outra</a>
+      <a href="https://www.pereseperes.com.br/imoveis/a-venda/casa/natal">Already registered</a>
+      <a href="https://www.loft.com.br/venda/rn">Loft</a>
+      <a href="https://natal.gov.br/">Gov</a>
+      <a href="https://pt.wikipedia.org/wiki/Natal">Wiki</a>
+    </body></html>
+    """
+    extra_cands = extract_candidate_domains_from_search_html(extra_search)
+    assert extra_cands == ["outraagencia.com.br"]
+
+
+def test_agency_scraper_applies_registry_default_city_strict_rn_and_force_sitemap() -> None:
+    card_html = """
+    <article class="property-card">
+      <h3>Casa em Bairro Nobre</h3>
+      <a href="/imovel/casa-nobre-10">Ver imóvel</a>
+      <span>R$ 420.000,00 - 130 m² - 3 quartos - 2 banheiros</span>
+    </article>
+    """
+    card = BeautifulSoup(card_html, "html.parser").find("article")
+    assert isinstance(card, Tag)
+
+    scraper = AgencyScraper(urls=[], delay_s=0.0, sitemap_fallback_threshold=1)
+    mossoro_item = scraper._parse_card(
+        card,
+        "barettaimoveis.com.br",
+        "https://www.barettaimoveis.com.br/imoveis/a-venda/casa",
+    )
+    assert mossoro_item is not None
+    assert mossoro_item.city == "Mossoró"
+
+    parnamirim_item = scraper._parse_card(
+        card,
+        "paivaefernandes.com.br",
+        "https://www.paivaefernandes.com.br/imoveis/a-venda/casa",
+    )
+    assert parnamirim_item is not None
+    assert parnamirim_item.city == "Parnamirim"
+
+    strict_item = scraper._parse_card(
+        card,
+        "caiofernandes.com.br",
+        "https://www.caiofernandes.com.br/",
+    )
+    assert strict_item is not None
+    assert strict_item.city == ""
+
+    # force_sitemap=True harvests sitemap even when catalog yields >= sitemap_fallback_threshold
+    catalog_html = """
+    <html><body>
+      <article class="property-card">
+        <h3>Casa em Tirol, Natal - RN</h3>
+        <a href="/imovel/casa-tirol-id-1">Ver</a>
+        <span>R$ 500.000,00 - 140 m² - 3 quartos - 2 banheiros</span>
+      </article>
+    </body></html>
+    """
+    sitemap_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://emobiimobiliaria.com.br/imovel/apartamento-capim-macio-id-2</loc></url>
+    </urlset>"""
+    detail_html = """
+    <html>
+      <head><title>Apartamento em Capim Macio, Natal - RN</title></head>
+      <body><h1>Apartamento</h1><div>R$ 610.000,00 - 95 m² - 3 quartos - 2 banheiros</div></body>
+    </html>
+    """
+    pages = {
+        "https://emobiimobiliaria.com.br/": _mock_resp(catalog_html),
+        "https://emobiimobiliaria.com.br/robots.txt": _mock_resp("User-agent: *\nAllow: /\n"),
+        "https://emobiimobiliaria.com.br/sitemap.xml": _mock_resp(sitemap_xml),
+        "https://emobiimobiliaria.com.br/imovel/apartamento-capim-macio-id-2": _mock_resp(
+            detail_html
+        ),
+    }
+    force_scraper = AgencyScraper(
+        urls=["https://emobiimobiliaria.com.br/"],
+        max_pages=1,
+        delay_s=0.0,
+        use_sitemaps=True,
+        sitemap_fallback_threshold=1,
+    )
+    force_scraper._fetch = lambda u: ("ok", pages[u]) if u in pages else ("not_found", None)  # type: ignore[method-assign]
+    items = force_scraper.run()
+    assert len(items) == 2
+    assert {it.city for it in items} == {"Natal"}
+
+    # Explicit overrides for default_city_by_domain and force_sitemap_domains
+    custom_scraper = AgencyScraper(
+        urls=[],
+        default_city_by_domain={"customagencia.com.br": "Caicó"},
+        force_sitemap_domains={"customagencia.com.br"},
+    )
+    custom_item = custom_scraper._parse_card(
+        card,
+        "customagencia.com.br",
+        "https://customagencia.com.br/imoveis",
+    )
+    assert custom_item is not None
+    assert custom_item.city == "Caicó"
+    assert "customagencia.com.br" in custom_scraper.force_sitemap_domains
+
+
+def test_discover_rn_agencies_cli_writes_productive_urls_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from data.discover_rn_agencies import ProbeReport
+    from data.discover_rn_agencies import main as discover_main
+    from data.scrape_real_properties import _read_urls_file
+
+    def _fake_probe(domain_or_url: str, **_: object) -> ProbeReport:
+        clean = domain_or_url.lower().removeprefix("www.")
+        if clean == "boaagencia.com.br":
+            return ProbeReport(
+                domain=clean,
+                status="productive",
+                card_count=4,
+                sitemap_url_count=0,
+                valid_rn_sample=4,
+                recommended_urls=["https://boaagencia.com.br/imoveis/a-venda"],
+            )
+        return ProbeReport(
+            domain=clean,
+            status="blocked",
+            card_count=0,
+            sitemap_url_count=0,
+            valid_rn_sample=0,
+            recommended_urls=[],
+        )
+
+    monkeypatch.setattr("data.discover_rn_agencies.probe_agency_domain", _fake_probe)
+    out_file = tmp_path / "discovered_urls.txt"
+    exit_code = discover_main(
+        [
+            "--domains",
+            "boaagencia.com.br",
+            "bloqueada.com.br",
+            "--output-urls",
+            str(out_file),
+        ]
+    )
+    assert exit_code == 0
+    assert _read_urls_file(str(out_file)) == ["https://boaagencia.com.br/imoveis/a-venda"]
 
