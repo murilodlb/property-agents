@@ -31,6 +31,28 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup, Tag
 
+from data.scraping.metrics import (
+    extract_annotated_card_text as extract_annotated_card_text,
+)
+from data.scraping.metrics import (
+    extract_metrics_from_text as extract_metrics_from_text,
+)
+from data.scraping.metrics import (
+    extract_room_counts as extract_room_counts,
+)
+from data.scraping.metrics import (
+    is_terreno_url as is_terreno_url,
+)
+from data.scraping.metrics import (
+    normalize_prop_type as normalize_prop_type,
+)
+from data.scraping.metrics import (
+    parse_brl_number as parse_brl_number,
+)
+from data.scraping.metrics import (
+    resolve_prop_type as resolve_prop_type,
+)
+
 log = logging.getLogger("scrape_real_properties")
 
 
@@ -203,103 +225,7 @@ def normalize_city_name(raw_city: str) -> str:
 
 # ─── PARSING HELPERS ────────────────────────────────────────────────────────
 
-
-def parse_brl_number(text: str | float | int | None) -> float | None:
-    """Converts Brazilian number strings like 'R$ 340.000,00' or '1.250' to float."""
-    if text is None or (isinstance(text, float) and pd.isna(text)):
-        return None
-    if isinstance(text, (int, float)):
-        return float(text)
-    s = str(text).strip()
-    if not s:
-        return None
-    # Isolate number token
-    m = re.search(r"(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)", s)
-    if not m:
-        return None
-    token = m.group(1)
-    if "." in token and "," in token:
-        token = token.replace(".", "").replace(",", ".")
-    elif "," in token:
-        # If ends with ,00 or ,5 etc., it's a decimal comma
-        parts = token.split(",")
-        if len(parts[-1]) <= 2:
-            token = token.replace(",", ".")
-        else:
-            token = token.replace(",", "")
-    elif "." in token:
-        # In pt-BR, '340.000' has 3 digits after dot -> thousands separator
-        parts = token.split(".")
-        if len(parts[-1]) == 3:
-            token = token.replace(".", "")
-    try:
-        return round(float(token), 2)
-    except ValueError:
-        return None
-
-
-def normalize_prop_type(text: str) -> str | None:
-    """Maps raw Portuguese property descriptions to casa, apartamento, terreno, or comercial."""
-    t = text.strip().lower()
-    # Strip subordinate phrases so "área do terreno" or "sala de estar" don't misclassify
-    t_clean = re.sub(
-        r"(?:área|area)\s+do\s+terreno|sala\s+(?:de\s+estar|de\s+jantar|para\s+\d|ampla|com\s+varanda)",
-        "",
-        t,
-    )
-    comercial_keywords = [
-        "sala comercial",
-        "sala-conjunto",
-        "sala conjunto",
-        "loja",
-        "galpão",
-        "galpao",
-        "prédio",
-        "comercial",
-        "ponto",
-    ]
-    if any(k in t_clean for k in comercial_keywords) or re.match(r"^sala\b", t_clean):
-        return "comercial"
-    apt_keywords = ["apartamento", "apto", "flat", "studio", "cobertura", "kitnet", "loft"]
-    if any(k in t_clean for k in apt_keywords):
-        return "apartamento"
-    if any(k in t_clean for k in ["casa", "sobrado", "duplex", "triplex", "mansão", "bangalô"]):
-        return "casa"
-    if any(k in t_clean for k in ["terreno", "lote", "gleba", "chácara", "chacara"]):
-        return "terreno"
-    return None
-
-
-_LAND_WORDS_RE = re.compile(r"\b(?:terrenos?|lotes?)\b", flags=re.IGNORECASE)
 _SOLD_RE = re.compile(r"\bvendido\b", flags=re.IGNORECASE)
-
-
-def is_terreno_url(page_url: str) -> bool:
-    """True when a listing page URL is a land (terreno / lote) catalog."""
-    u = page_url.lower()
-    return "/terreno" in u or "terreno-lote" in u
-
-
-def resolve_prop_type(
-    card_text: str,
-    context: str,
-    page_url: str,
-    default: str = "apartamento",
-) -> str:
-    """Resolves a listing's type, defaulting to 'terreno' on land catalog URLs.
-
-    On a terreno URL the card is kept as 'terreno' unless its text explicitly says
-    casa/apartamento (or comercial) without also mentioning terreno/lote, since land ads
-    often say "construa sua casa" or "terreno comercial".
-    """
-    if is_terreno_url(page_url):
-        explicit = normalize_prop_type(card_text)
-        if explicit in ("casa", "apartamento", "comercial") and not _LAND_WORDS_RE.search(
-            card_text
-        ):
-            return explicit
-        return "terreno"
-    return normalize_prop_type(context) or normalize_prop_type(page_url) or default
 
 
 _CITY_RN_RE = re.compile(
@@ -363,75 +289,6 @@ def detect_city_and_neighborhood(
         neighborhood = _find_known(KNOWN_NEIGHBORHOODS, norm(fb), skip=("Centro",))
 
     return city, neighborhood
-
-
-def extract_metrics_from_text(text: str, prop_type: str | None = None) -> dict[str, Any]:
-    """Extracts area_m2, bedrooms, bathrooms, and garage_spots."""
-    clean = " ".join(text.replace("-", " ").split())
-
-    # 1. Area in m2 (prefer área privativa -> área total/útil/construída -> área do terreno -> m2)
-    area: float | None = None
-    area_patterns = [
-        r"(\d+(?:[.,]\d+)?)\s*(?:m[²2]\s*)?de\s*área\s*privativa",
-        r"área\s*privativa\s*(?:de)?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*m?[²2]?",
-        r"(\d+(?:[.,]\d+)?)\s*(?:m[²2]\s*)?de\s*área\s*(?:total|útil|construída)",
-        r"área\s*(?:total|útil|construída)\s*(?:de)?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*m?[²2]?",
-        r"(\d+(?:[.,]\d+)?)\s*(?:m[²2]\s*)?de\s*área\s*do\s*terreno",
-        r"área\s*do\s*terreno\s*(?:de)?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*m?[²2]?",
-        r"(\d+(?:[.,]\d+)?)\s*m(?:²|2)\b",
-    ]
-    for pat in area_patterns:
-        for m in re.finditer(pat, clean, flags=re.IGNORECASE):
-            val = parse_brl_number(m.group(1))
-            if val is not None and 15 <= val <= 500000:
-                area = val
-                break
-        if area is not None:
-            break
-
-    # 2. Bedrooms, bathrooms, and garage spots (domain-fact 0 for terreno; NA otherwise)
-    bedrooms: int | None = None
-    bathrooms: int | None = None
-    garage: int | None = None
-    if prop_type == "terreno":
-        bedrooms = 0
-        bathrooms = 0
-        garage = 0
-    else:
-        m_bed = re.search(
-            r"\b(\d{1,2})\s*(?:quartos?|dormit[óo]rios?|qto(?:\(s\))?s?|su[íi]tes?)\b"
-            r"|\b(\d)\s*/\s*4\b",
-            clean,
-            flags=re.IGNORECASE,
-        )
-        if m_bed:
-            b_str = m_bed.group(1) or m_bed.group(2)
-            bedrooms = int(b_str)
-
-        m_bath = re.search(
-            r"\b(\d{1,2})\s*(?:banheiros?|wc|bwc|ban\.)\b",
-            clean,
-            flags=re.IGNORECASE,
-        )
-        if m_bath:
-            bathrooms = int(m_bath.group(1))
-        elif re.search(r"\bwc\b", clean, flags=re.IGNORECASE):
-            bathrooms = 1
-
-        m_gar = re.search(
-            r"\b(\d{1,2})\s*(?:vaga(?:\(s\))?s?(?:\s*de\s*garagem)?|garagens?)\b",
-            clean,
-            flags=re.IGNORECASE,
-        )
-        if m_gar:
-            garage = int(m_gar.group(1))
-
-    return {
-        "area_m2": area,
-        "bedrooms": bedrooms,
-        "bathrooms": bathrooms,
-        "garage_spots": garage,
-    }
 
 
 def _get_row_val(row: pd.Series, col_map: dict[str, str], *key_parts: str) -> str:
