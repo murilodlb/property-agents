@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -98,7 +99,8 @@ def montar_imoveis() -> dict[str, Any]:
     geo = load_geocodes()
     imoveis: list[dict[str, Any]] = []
     sem_localizacao = 0
-    for linha in catalogo.itertuples(index=False):
+    for linha_raw in catalogo.itertuples(index=False):
+        linha = cast(Any, linha_raw)
         prop_id = linha.prop_id
         lat = lon = precisao = None
         if prop_id in geo.index:
@@ -139,7 +141,7 @@ def montar_imoveis() -> dict[str, Any]:
                 "precisao_geo": precisao,
             }
         )
-    p95 = catalogo["price_per_m2"].dropna().quantile(0.95)
+    p95 = cast(float, catalogo["price_per_m2"].dropna().quantile(0.95))
     return {
         "gerado_em": date.today().isoformat(),
         "total": len(imoveis),
@@ -282,16 +284,17 @@ def montar_benchmark(dir_resultados: Path) -> dict[str, Any]:
                 "num_agentes": len(meta["nos"]) - 2,
                 "nos": meta["nos"],
                 "execucoes": n,
-                "acertos": int(sub["acerto"].sum()),
-                "taxa_acerto": round(100.0 * sub["acerto"].mean(), 1),
+                "acertos": int(cast(Any, sub["acerto"].sum())),
+                "taxa_acerto": round(100.0 * float(cast(Any, sub["acerto"].mean())), 1),
                 "taxa_alucinacao": round(
-                    100.0 * (sub["veredito_detalhado"] == "alucinacao").mean(), 1
+                    100.0 * float(cast(Any, (sub["veredito_detalhado"] == "alucinacao").mean())),
+                    1,
                 ),
-                "latencia_media": round(float(sub["latencia_segundos"].mean()), 2),
+                "latencia_media": round(float(cast(Any, sub["latencia_segundos"].mean())), 2),
                 "tokens_medios": round(
-                    float((sub["tokens_entrada"] + sub["tokens_saida"]).mean()), 1
+                    float(cast(Any, (sub["tokens_entrada"] + sub["tokens_saida"]).mean())), 1
                 ),
-                "chamadas_modelo_media": round(float(sub["chamadas_modelo"].mean()), 2),
+                "chamadas_modelo_media": round(float(cast(Any, sub["chamadas_modelo"].mean())), 2),
             }
         )
 
@@ -314,7 +317,7 @@ def montar_benchmark(dir_resultados: Path) -> dict[str, Any]:
             if linha["acerto"]:
                 cat["acertos"][sid] += 1
             citados: list[str] = []
-            for m in re.findall(r"\br\d{3}\b", resposta):
+            for m in re.findall(r"\br\d{3,4}\b", resposta):
                 if m in ids_catalogo and m not in citados:
                     citados.append(m)
             latencia = round(float(linha["latencia_segundos"]), 2)
@@ -418,7 +421,17 @@ def montar_referencia() -> dict[str, Any]:
     return {"sol": sol, "resumo": resumo, "financiamento": financiamento}
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--only-referencia",
+        action="store_true",
+        help="Atualiza apenas tests/js/referencia.json sem escrever em docs/",
+    )
+    args = parser.parse_args(argv)
+    if args.only_referencia:
+        _escrever_json(ARQ_REFERENCIA, montar_referencia())
+        return
     imoveis = montar_imoveis()
     _escrever_json(DIR_DADOS_SITE / "imoveis.json", imoveis)
     _escrever_json(DIR_DADOS_SITE / "benchmark.json", montar_benchmark(DIR_RESULTADOS))
