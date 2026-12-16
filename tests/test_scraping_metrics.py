@@ -1,5 +1,9 @@
 from bs4 import BeautifulSoup, Tag
 
+from data.scraping.locations import (
+    detect_city_and_neighborhood,
+    detect_foreign_state,
+)
 from data.scraping.metrics import (
     extract_annotated_card_text,
     extract_metrics_from_text,
@@ -96,3 +100,49 @@ def test_extract_annotated_card_text_recovers_icon_labels() -> None:
     assert m["suites"] == 3
     assert m["bathrooms"] == 4
     assert m["garage_spots"] == 2
+
+
+def test_mossoro_and_greater_natal_neighborhood_detection() -> None:
+    city, nb = detect_city_and_neighborhood(
+        "Apartamento 3 quartos em Nova Betânia - Mossoró - RN"
+    )
+    assert city == "Mossoró" and nb == "Nova Betânia"
+
+    city2, nb2 = detect_city_and_neighborhood(
+        "Casa duplex em Vida Nova",
+        fallbacks=["https://www.paivaefernandes.com.br/imoveis/a-venda/casa/parnamirim"],
+    )
+    assert city2 == "Parnamirim" and nb2 == "Vida Nova"
+
+
+def test_strict_rn_rejects_unrecognized_city_without_rn_marker() -> None:
+    # Review Focus #4: multi-state portal or sitemap URL without "- SP" must not become "Natal"
+    city, _ = detect_city_and_neighborhood(
+        "Casa 3 quartos Centro",
+        fallbacks=["https://portal.kenlo.com.br/imovel/casa-pirassununga-3-quartos/CA001"],
+        strict_rn=True,
+    )
+    assert city == ""
+
+    assert detect_foreign_state("Apartamento Manaíra - João Pessoa/PB") is True
+    assert detect_foreign_state("https://agencia.com.br/imoveis/pb/joao-pessoa/apto-123") is True
+    assert detect_foreign_state("Cód. AP1234-PB em Ponta Negra - Natal - RN") is False
+
+
+def test_accent_folded_slugs_and_strict_rn_with_marker() -> None:
+    city, nb = detect_city_and_neighborhood(
+        "Casa em condomínio",
+        fallbacks=["https://agencia.com.br/imoveis/sao-goncalo-do-amarante/nova-betania"],
+        strict_rn=True,
+    )
+    assert city == "São Gonçalo do Amarante"
+    assert nb == "Nova Betânia"
+
+    city_rn, _ = detect_city_and_neighborhood(
+        "Casa em Bairro Desconhecido - RN",
+        strict_rn=True,
+    )
+    assert city_rn == "Natal"
+
+    city_cm, _ = detect_city_and_neighborhood("Terreno em ceara-mirim")
+    assert city_cm == "Ceará-Mirim"

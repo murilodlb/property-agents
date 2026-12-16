@@ -31,6 +31,27 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup, Tag
 
+from data.scraping.locations import (
+    _CODE_IN_TEXT_RE as _CODE_IN_TEXT_RE,
+)
+from data.scraping.locations import (
+    CAIXA_CITY_MAP as CAIXA_CITY_MAP,
+)
+from data.scraping.locations import (
+    KNOWN_NEIGHBORHOODS as KNOWN_NEIGHBORHOODS,
+)
+from data.scraping.locations import (
+    KNOWN_RN_CITIES as KNOWN_RN_CITIES,
+)
+from data.scraping.locations import (
+    detect_city_and_neighborhood as detect_city_and_neighborhood,
+)
+from data.scraping.locations import (
+    detect_foreign_state as detect_foreign_state,
+)
+from data.scraping.locations import (
+    normalize_city_name as normalize_city_name,
+)
 from data.scraping.metrics import (
     extract_annotated_card_text as extract_annotated_card_text,
 )
@@ -93,68 +114,6 @@ HEADERS = {
     "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
 }
 
-KNOWN_RN_CITIES = [
-    "Natal",
-    "Parnamirim",
-    "São Gonçalo do Amarante",
-    "Macaíba",
-    "Extremoz",
-    "Nísia Floresta",
-    "São José de Mipibu",
-    "Mossoró",
-    "Ceará-Mirim",
-    "Tibau do Sul",
-    "Touros",
-    "Caicó",
-    "São Miguel do Gostoso",
-]
-
-KNOWN_NEIGHBORHOODS = [
-    "Ponta Negra",
-    "Capim Macio",
-    "Tirol",
-    "Petrópolis",
-    "Lagoa Nova",
-    "Candelária",
-    "Neópolis",
-    "Nova Parnamirim",
-    "Emaús",
-    "Cidade Verde",
-    "Pitimbu",
-    "Planalto",
-    "Areia Preta",
-    "Barro Vermelho",
-    "Alecrim",
-    "Cidade Alta",
-    "Ribeira",
-    "Lagoa Seca",
-    "Mirassol",
-    "Cidade Satélite",
-    "Pirangi",
-    "Cotovelo",
-    "Búzios",
-    "Tabatinga",
-    "Pium",
-    "Redinha",
-    "Pajuçara",
-    "Nova Descoberta",
-    "San Vale",
-    # Land / allotment-heavy neighborhoods (appended last so specific names match first)
-    "Parque das Nações",
-    "Cajupiranga",
-    "Parque do Jiqui",
-    "Santa Tereza",
-    "Bom Fim",
-    "Vila de Ponta Negra",
-    "Nossa Senhora da Apresentação",
-    "Quintas",
-    "Igapó",
-    "Praia de Pipa",
-    "Pirangi do Norte",
-    "Vale do Sol",
-    "Centro",
-]
-
 # Optional domain-specific overrides if you want to pin exact CSS selectors for a new agency
 DOMAIN_CONFIGS: dict[str, dict[str, str]] = {
     # Example format:
@@ -187,108 +146,9 @@ class RawProperty:
     url: str = ""
 
 
-# Caixa publishes RN city names upper-case and without accents.
-CAIXA_CITY_MAP: dict[str, str] = {
-    "ASSU": "Assú",
-    "CARAUBAS": "Caraúbas",
-    "CEARA-MIRIM": "Ceará-Mirim",
-    "FLORANIA": "Florânia",
-    "ITAJA": "Itajá",
-    "ITAU": "Itaú",
-    "JACANA": "Jaçanã",
-    "JOAO CAMARA": "João Câmara",
-    "MACAIBA": "Macaíba",
-    "MOSSORO": "Mossoró",
-    "NISIA FLORESTA": "Nísia Floresta",
-    "PENDENCIAS": "Pendências",
-    "SANTO ANTONIO": "Santo Antônio",
-    "SAO GONCALO DO AMARANTE": "São Gonçalo do Amarante",
-    "SAO JOSE DE MIPIBU": "São José de Mipibu",
-    "SAO VICENTE": "São Vicente",
-    "TAIPU": "Taipu",
-    "TANGARA": "Tangará",
-}
-
-_PT_PREPOSITIONS = (" Do ", " Da ", " De ", " Dos ", " Das ")
-
-
-def normalize_city_name(raw_city: str) -> str:
-    """Maps Caixa's unaccented upper-case city names to standard Portuguese spelling."""
-    key = " ".join(raw_city.strip().upper().split())
-    if key in CAIXA_CITY_MAP:
-        return CAIXA_CITY_MAP[key]
-    city = key.title()
-    for prep in _PT_PREPOSITIONS:
-        city = city.replace(prep, prep.lower())
-    return city
-
-
 # ─── PARSING HELPERS ────────────────────────────────────────────────────────
 
 _SOLD_RE = re.compile(r"\bvendido\b", flags=re.IGNORECASE)
-
-
-_CITY_RN_RE = re.compile(
-    r"(?:\s[-–]\s+)((?:(?!\s[-–]\s)[^/|]){3,40}?)\s*(?:\s[-–]\s*|/)\s*RN\b"
-)
-_CODE_IN_TEXT_RE = re.compile(r"\b[A-Z]{1,3}\d{3,6}(?:-[A-Z0-9]{2,6})?\b")
-_NON_RN_UF_RE = re.compile(
-    r"[-–/]\s*(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RO|RR|RS|SC|SE|SP|TO)\b"
-)
-
-
-def detect_foreign_state(text: str) -> bool:
-    """True when a listing's text places it in another Brazilian state (e.g. '... - PB')."""
-    return bool(_NON_RN_UF_RE.search(_CODE_IN_TEXT_RE.sub(" ", text)))
-
-
-def _find_known(options: Iterable[str], haystack: str, skip: Iterable[str] = ()) -> str:
-    skipped = set(skip)
-    for opt in sorted(options, key=len, reverse=True):
-        if opt in skipped:
-            continue
-        if re.search(rf"\b{re.escape(opt)}\b", haystack, flags=re.IGNORECASE):
-            return opt
-    return ""
-
-
-def detect_city_and_neighborhood(
-    text: str,
-    default_city: str = "Natal",
-    fallbacks: Sequence[str] = (),
-) -> tuple[str, str]:
-    """Detects RN city and neighborhood, trusting the listing text over URL hints.
-
-    City tiers: explicit '<City> - RN' / '<City>/RN' in the text, any known city in the
-    text, then known cities in each fallback (listing link path, then catalog page URL),
-    then ``default_city``. Neighborhood tiers: text, then fallbacks (ignoring the ambiguous
-    word 'Centro' in URL hints, since URL slugs reuse it generically).
-    """
-
-    def norm(s: str) -> str:
-        return s.replace("-", " ").replace("/", " ")
-
-    city = ""
-    m = _CITY_RN_RE.search(text)
-    if m:
-        cand = m.group(1).strip()
-        city = _find_known(KNOWN_RN_CITIES, norm(cand))
-        if not city and not _find_known(KNOWN_NEIGHBORHOODS, norm(cand)) and len(cand.split()) <= 4:
-            city = cand
-    city = city or _find_known(KNOWN_RN_CITIES, norm(text))
-    for fb in fallbacks:
-        if city:
-            break
-        city = _find_known(KNOWN_RN_CITIES, norm(fb))
-    city = city or default_city
-
-    neighborhood = _find_known(KNOWN_NEIGHBORHOODS, norm(text))
-    for fb in fallbacks:
-        if neighborhood:
-            break
-        neighborhood = _find_known(KNOWN_NEIGHBORHOODS, norm(fb), skip=("Centro",))
-
-    return city, neighborhood
 
 
 def _get_row_val(row: pd.Series, col_map: dict[str, str], *key_parts: str) -> str:
