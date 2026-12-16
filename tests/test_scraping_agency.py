@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pandas as pd
+import pytest
 from bs4 import BeautifulSoup, Tag
 
 from data.scrape_real_properties import AgencyScraper, RawProperty, sanitize_items
@@ -563,4 +564,157 @@ def test_cli_defaults_and_sitemap_flags() -> None:
     assert disabled.use_sitemaps is False
     assert disabled.max_sitemap_urls == 40
     assert disabled.save_agencies_snapshot == "snap.csv"
+
+
+def test_parse_detail_page_does_not_misclassify_residential_prose_as_comercial() -> None:
+    # Residential descriptions often say "prédio com elevador", "perto de lojas", "ótimo ponto"
+    apt_html = """
+    <html>
+      <head>
+        <title>Apartamento à venda em Capim Macio, Natal - RN - Cód. AP90</title>
+        <meta name="description"
+          content="Lindo apartamento de 90 m², 3 quartos, prédio com elevador, \
+perto de lojas e ótimo ponto." />
+      </head>
+      <body>
+        <h1>Apartamento em Capim Macio</h1>
+        <div>R$ 540.000,00</div>
+      </body>
+    </html>
+    """
+    scraper = AgencyScraper(urls=[])
+    item = scraper.parse_detail_page(
+        apt_html,
+        "https://agencia.com.br/imovel/apartamento-capim-macio-id-90",
+        "agencia.com.br",
+    )
+    assert item is not None
+    assert item.prop_type == "apartamento"
+    assert item.area_m2 == 90.0
+    assert item.price_brl == 540_000.0
+
+    comercial_html = """
+    <html>
+      <head><title>Sala Comercial no Centro, Natal - RN</title></head>
+      <body><h1>Sala Comercial</h1><div>R$ 250.000,00 - 45 m²</div></body>
+    </html>
+    """
+    assert (
+        scraper.parse_detail_page(
+            comercial_html,
+            "https://agencia.com.br/imovel/sala-comercial-centro-id-12",
+            "agencia.com.br",
+        )
+        is None
+    )
+
+
+def test_delay_s_enforced_across_sitemap_and_failed_detail_fetches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sleep_calls: list[float] = []
+    monkeypatch.setattr("data.scrape_real_properties.time.sleep", sleep_calls.append)
+
+    robots = b"User-agent: *\nSitemap: https://agencia.com.br/sitemap_index.xml\n"
+    sitemap_index = """<?xml version="1.0" encoding="UTF-8"?>
+    <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <sitemap><loc>https://agencia.com.br/imovel-sitemap.xml</loc></sitemap>
+    </sitemapindex>"""
+    imovel_sitemap = """<?xml version="1.0" encoding="UTF-8"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://agencia.com.br/imovel/casa-missing-id-1</loc></url>
+      <url><loc>https://agencia.com.br/imovel/casa-ok-id-2</loc></url>
+    </urlset>"""
+    detail_ok_html = """
+    <html>
+      <head><title>Casa em Tirol, Natal - RN</title></head>
+      <body><h1>Casa em Tirol</h1>
+        <div>120 m² - 3 quartos - 2 banheiros - R$ 480.000,00</div>
+      </body>
+    </html>
+    """
+
+    def _bytes_resp(raw: bytes) -> MagicMock:
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.content = raw
+        resp.text = raw.decode("utf-8")
+        resp.headers = {}
+        return resp
+
+    pages: dict[str, MagicMock] = {
+        "https://agencia.com.br/": _mock_resp("<html><body><div id='app'></div></body></html>"),
+        "https://agencia.com.br/robots.txt": _bytes_resp(robots),
+        "https://agencia.com.br/sitemap_index.xml": _mock_resp(sitemap_index),
+        "https://agencia.com.br/imovel-sitemap.xml": _mock_resp(imovel_sitemap),
+        "https://agencia.com.br/imovel/casa-ok-id-2": _mock_resp(detail_ok_html),
+    }
+    fetch_calls: list[str] = []
+
+    def _fake_fetch(url: str) -> tuple[str, MagicMock | None]:
+        fetch_calls.append(url)
+        return ("ok", pages[url]) if url in pages else ("not_found", None)
+
+    scraper = AgencyScraper(
+        urls=["https://agencia.com.br/"],
+        max_pages=2,
+        delay_s=0.25,
+        use_sitemaps=True,
+        max_sitemap_urls=10,
+    )
+    scraper._fetch = _fake_fetch  # type: ignore[method-assign]
+    items = scraper.run()
+    assert len(items) == 1
+    assert len(fetch_calls) == 6  # home, robots, index, child sitemap, 404 detail, ok detail
+    assert sleep_calls == [0.25] * len(fetch_calls)
+
+    sleep_calls.clear()
+    enrich_fetches: list[str] = []
+
+    def _fake_enrich_fetch(url: str) -> tuple[str, MagicMock | None]:
+        enrich_fetches.append(url)
+        if url.endswith("not-found"):
+            return ("not_found", None)
+        if url.endswith("bad-html"):
+            bad = _mock_resp("")
+            bad.text = None  # triggers TypeError in BeautifulSoup
+            return ("ok", bad)
+        ok_html = "<html><head><title>Casa 140 m², 3 quartos, 2 banheiros</title></head></html>"
+        return ("ok", _mock_resp(ok_html))
+
+    enrich_items = [
+        RawProperty(
+            source="agencia.com.br",
+            title="Casa 1",
+            prop_type="casa",
+            city="Natal",
+            price_brl=300_000.0,
+            area_m2=None,
+            url="https://agencia.com.br/imovel/not-found",
+        ),
+        RawProperty(
+            source="agencia.com.br",
+            title="Casa 2",
+            prop_type="casa",
+            city="Natal",
+            price_brl=310_000.0,
+            area_m2=None,
+            url="https://agencia.com.br/imovel/bad-html",
+        ),
+        RawProperty(
+            source="agencia.com.br",
+            title="Casa 3",
+            prop_type="casa",
+            city="Natal",
+            price_brl=320_000.0,
+            area_m2=None,
+            url="https://agencia.com.br/imovel/ok",
+        ),
+    ]
+    enrich_scraper = AgencyScraper(urls=[], delay_s=0.25, max_detail_fetches=10)
+    enrich_scraper._fetch = _fake_enrich_fetch  # type: ignore[method-assign]
+    filled = enrich_scraper.enrich_missing_metrics(enrich_items)
+    assert filled == 1
+    assert len(enrich_fetches) == 3
+    assert sleep_calls == [0.25] * 3
 

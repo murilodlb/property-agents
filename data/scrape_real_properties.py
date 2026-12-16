@@ -411,6 +411,18 @@ def _format_listing_title(raw_title: str, ptype: str, city: str, nb: str) -> str
     return title[:90]
 
 
+def _resolve_detail_prop_type(primary_text: str, full_context: str, url: str) -> str:
+    """Resolve property type prioritizing title/heading/URL over full prose description."""
+    if is_terreno_url(url):
+        return resolve_prop_type(primary_text or full_context, full_context, url)
+    url_path = urlparse(url).path
+    return (
+        normalize_prop_type(f"{primary_text} {url_path}")
+        or normalize_prop_type(full_context)
+        or "apartamento"
+    )
+
+
 def _tag_attr_blob(tag: Tag) -> str:
     """Return space-joined ``id`` and ``class`` attribute values of a BeautifulSoup Tag."""
     if tag.attrs is None:
@@ -531,6 +543,13 @@ class AgencyScraper:
         self._record_failure(url, f"{reason} após {self.max_retries} tentativas")
         return "failed", None
 
+    def _fetch_throttled(self, url: str) -> tuple[str, requests.Response | None]:
+        """Call ``self._fetch`` and always enforce ``self.delay_s`` afterwards."""
+        try:
+            return self._fetch(url)
+        finally:
+            time.sleep(self.delay_s)
+
     @staticmethod
     def _signature(item: RawProperty) -> tuple[str, float | None]:
         """Identity used to detect pages that repeat already-seen listings."""
@@ -604,7 +623,7 @@ class AgencyScraper:
         price = parse_brl_number(raw_price)
         if not price or price < 25000:
             return None
-        ptype = resolve_prop_type(full_text, full_text, node_url)
+        ptype = _resolve_detail_prop_type(name, full_text, node_url)
         if ptype == "comercial":
             return None
         city, nb = detect_city_and_neighborhood(
@@ -918,7 +937,7 @@ class AgencyScraper:
             return None
 
         combined_context = f"{detail_text} {url_path}"
-        ptype = resolve_prop_type(title_context or detail_text, combined_context, url)
+        ptype = _resolve_detail_prop_type(title_context, combined_context, url)
         if ptype == "comercial":
             return None
 
@@ -983,7 +1002,7 @@ class AgencyScraper:
         metrics_by_url: dict[str, dict[str, Any]] = {}
         for url in unique_urls:
             self._fetched_detail_urls.add(_canonical_url(url))
-            _, resp = self._fetch(url)
+            _, resp = self._fetch_throttled(url)
             if resp is None:
                 continue
             try:
@@ -992,7 +1011,6 @@ class AgencyScraper:
             except Exception as exc:
                 log.warning("Detalhe ilegível em %s (%s: %s)", url, type(exc).__name__, exc)
                 continue
-            time.sleep(self.delay_s)
 
         filled = 0
         baths_filled = 0
@@ -1039,7 +1057,7 @@ class AgencyScraper:
             visited_page_urls.add(canon_page)
             self._catalog_urls.add(current_url)
             print(f"[Agência: {domain}] Coletando {current_url} ...")
-            status, resp = self._fetch(current_url)
+            status, resp = self._fetch_throttled(current_url)
             if status != "blocked":
                 saw_unblocked_response = True
             if resp is None:
@@ -1074,7 +1092,6 @@ class AgencyScraper:
                 break
             items.extend(new_items)
             print(f"+{len(new_items)} anúncios novos coletados.")
-            time.sleep(self.delay_s)
             if page_num < self.max_pages:
                 current_url = discover_next_page_url(soup, current_url, page_num + 1)
 
@@ -1090,7 +1107,7 @@ class AgencyScraper:
         """Fetch XML sitemap detail URLs for a domain and parse them with strict RN guards."""
 
         def _fetch_bytes(target_url: str) -> bytes | None:
-            _, resp = self._fetch(target_url)
+            _, resp = self._fetch_throttled(target_url)
             if resp is None:
                 return None
             raw_content = getattr(resp, "content", None)
@@ -1117,7 +1134,7 @@ class AgencyScraper:
                 continue
             seen_detail_urls.add(canon_detail)
             self._fetched_detail_urls.add(canon_detail)
-            _, resp = self._fetch(detail_url)
+            _, resp = self._fetch_throttled(detail_url)
             if resp is None:
                 continue
             try:
@@ -1136,7 +1153,6 @@ class AgencyScraper:
                 if sig not in seen_signatures:
                     seen_signatures.add(sig)
                     harvested.append(item)
-            time.sleep(self.delay_s)
         return harvested
 
     def run(self) -> list[RawProperty]:
