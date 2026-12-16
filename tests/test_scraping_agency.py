@@ -1,7 +1,11 @@
 import gzip
+from pathlib import Path
+from unittest.mock import MagicMock
 
-from bs4 import BeautifulSoup
+import pandas as pd
+from bs4 import BeautifulSoup, Tag
 
+from data.scrape_real_properties import AgencyScraper, RawProperty, sanitize_items
 from data.scraping.pagination_and_sitemaps import (
     discover_next_page_url,
     fetch_sitemap_listing_urls,
@@ -176,4 +180,387 @@ def test_is_sale_detail_url_variants_and_sitemap_fallback_caps() -> None:
     ]
     assert "https://agencia.com.br/post-sitemap.xml" not in visited
     assert "https://agencia.com.br/outro-sitemap.xml" not in visited
+
+
+def _mock_resp(text: str, status: int = 200) -> MagicMock:
+    resp = MagicMock()
+    resp.status_code = status
+    resp.text = text
+    resp.content = text.encode("utf-8")
+    resp.headers = {}
+    return resp
+
+
+def test_parse_detail_page_and_sitemap_fallback_when_homepage_is_js_shell() -> None:
+    sitemap_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://emobiimobiliaria.com.br/imovel/apartamento-capim-macio-natal-id-77</loc></url>
+    </urlset>"""
+    detail_html = """
+    <html>
+      <head>
+        <title>Apartamento à venda em Capim Macio, Natal - RN - Cód. EM77</title>
+        <meta name="description" content="Apartamento 105 m², 3 quartos sendo 3 suítes, \
+1 banheiro social, 2 vagas por R$ 680.000,00." />
+      </head>
+      <body><h1>Apartamento em Capim Macio</h1><div>R$ 680.000,00</div></body>
+    </html>
+    """
+    shell_html = "<html><body><div id='app'></div></body></html>"
+    detail_url = "https://emobiimobiliaria.com.br/imovel/apartamento-capim-macio-natal-id-77"
+    pages = {
+        "https://emobiimobiliaria.com.br/": _mock_resp(shell_html),
+        "https://emobiimobiliaria.com.br/robots.txt": _mock_resp("User-agent: *\nAllow: /\n"),
+        "https://emobiimobiliaria.com.br/sitemap.xml": _mock_resp(sitemap_xml),
+        detail_url: _mock_resp(detail_html),
+    }
+    scraper = AgencyScraper(
+        urls=["https://emobiimobiliaria.com.br/"],
+        max_pages=2,
+        delay_s=0.0,
+        use_sitemaps=True,
+        max_sitemap_urls=10,
+    )
+    scraper._fetch = lambda u: ("ok", pages[u]) if u in pages else ("not_found", None)  # type: ignore[method-assign]
+    items = scraper.run()
+    assert len(items) == 1
+    it = items[0]
+    assert it.city == "Natal" and it.neighborhood == "Capim Macio"
+    assert it.price_brl == 680_000.0 and it.area_m2 == 105.0
+    assert it.bedrooms == 3 and it.bathrooms == 4 and it.garage_spots == 2
+
+
+def test_enrich_missing_metrics_fills_missing_bathrooms_even_when_area_present() -> None:
+    # Regression for ibeda.com.br cards: area_m2 came from URL slug (79m2), but bathrooms was None
+    detail_html = """
+    <html><head>
+      <title>Apartamento em Ponta Negra - Natal/RN</title>
+      <meta property="og:description"
+        content="79m², 3 quartos, 2 suítes, 1 banheiro social, 2 vagas." />
+    </head><body><h1>Apartamento Ponta Negra</h1></body></html>
+    """
+    url = "https://ibeda.com.br/imovel/apartamento-a-venda-3-quartos-ponta-negra-natal-rn-79m2-id-11"
+    item = RawProperty(
+        source="ibeda.com.br",
+        external_code="11",
+        title="Apartamento em Ponta Negra",
+        prop_type="apartamento",
+        city="Natal",
+        neighborhood="Ponta Negra",
+        price_brl=450_000.0,
+        area_m2=79.0,
+        bedrooms=3,
+        bathrooms=None,
+        garage_spots=None,
+        url=url,
+    )
+    scraper = AgencyScraper(urls=[], delay_s=0.0, max_detail_fetches=10)
+    scraper._fetch = lambda u: ("ok", _mock_resp(detail_html)) if u == url else ("not_found", None)  # type: ignore[method-assign]
+    scraper.enrich_missing_metrics([item])
+    assert item.bathrooms == 3  # 2 suítes + 1 banheiro social
+    assert item.garage_spots == 2
+
+
+def test_sanitize_items_drops_empty_city_from_strict_rn() -> None:
+    bad = RawProperty(
+        source="portal.kenlo.com.br",
+        title="Casa 3 quartos",
+        prop_type="casa",
+        city="",
+        price_brl=300_000.0,
+        area_m2=120.0,
+    )
+    assert sanitize_items([bad]) == []
+
+
+def test_save_agencies_snapshot(tmp_path: Path) -> None:
+    from data.scrape_real_properties import save_agencies_snapshot
+
+    snap_path = tmp_path / "agencies_snapshot.csv"
+    items = [
+        RawProperty(
+            source="caixa",
+            external_code="CX1",
+            title="Casa Caixa",
+            prop_type="casa",
+            city="Natal",
+            neighborhood="Tirol",
+            price_brl=250_000.0,
+            area_m2=100.0,
+        ),
+        RawProperty(
+            source="ibeda.com.br",
+            external_code="10",
+            title="Apartamento Ponta Negra",
+            prop_type="apartamento",
+            city="Natal",
+            neighborhood="Ponta Negra",
+            price_brl=420_000.0,
+            area_m2=80.0,
+            bedrooms=2,
+            bathrooms=2,
+            garage_spots=1,
+            url="https://ibeda.com.br/imovel/apto-10",
+        ),
+        RawProperty(
+            source="ibeda.com.br",
+            external_code="10",
+            title="Apartamento Ponta Negra",
+            prop_type="apartamento",
+            city="Natal",
+            neighborhood="",
+            price_brl=420_000.0,
+            area_m2=80.0,
+            url="https://ibeda.com.br/imovel/apto-10",
+        ),
+        RawProperty(
+            source="portal.kenlo.com.br",
+            external_code="CA99",
+            title="Casa sem cidade RN",
+            prop_type="casa",
+            city="",
+            price_brl=350_000.0,
+            area_m2=130.0,
+        ),
+        RawProperty(
+            source="pereseperes.com.br",
+            external_code="TE01-PEP",
+            title="Terreno em Cotovelo",
+            prop_type="terreno",
+            city="Parnamirim",
+            neighborhood="Cotovelo",
+            price_brl=180_000.0,
+            area_m2=360.0,
+            url="https://www.pereseperes.com.br/imovel/terreno-cotovelo/TE01-PEP",
+        ),
+    ]
+    count = save_agencies_snapshot(items, snap_path)
+    assert count == 2
+    assert snap_path.is_file()
+    df = pd.read_csv(snap_path)
+    assert len(df) == 2
+    assert "caixa" not in set(df["source"])
+    assert list(df["prop_id"]) == ["r001", "r002"]
+
+
+def test_parse_card_uses_annotated_icons_and_strict_rn_for_aggregator() -> None:
+    card_html = """
+    <article class="property-card">
+      <h3>Casa em Condomínio</h3>
+      <a href="/imovel/casa-pirassununga-id-55">Ver imóvel</a>
+      <span class="price">R$ 550.000,00</span>
+      <ul class="specs">
+        <li title="Área"><span>180 m²</span></li>
+        <li title="Quartos"><i class="icon-bed"></i><span>4</span></li>
+        <li aria-label="Suítes"><i class="icon-suite"></i><span>3</span></li>
+        <li data-original-title="Banheiros"><i class="icon-bath"></i><span>1</span></li>
+        <li><img alt="Vagas" /><span>2</span></li>
+      </ul>
+    </article>
+    """
+    card = BeautifulSoup(card_html, "html.parser").find("article")
+    assert isinstance(card, Tag)
+
+    strict_scraper = AgencyScraper(urls=[], strict_rn_domains={"portal.kenlo.com.br"})
+    strict_item = strict_scraper._parse_card(
+        card, "portal.kenlo.com.br", "https://portal.kenlo.com.br/imoveis"
+    )
+    assert strict_item is not None
+    assert strict_item.city == ""
+    assert strict_item.bathrooms == 4  # 3 suítes + 1 banheiro via icon hints
+    assert strict_item.bedrooms == 4
+    assert strict_item.garage_spots == 2
+    assert sanitize_items([strict_item]) == []
+
+
+def test_detail_text_and_parse_detail_page_ignore_related_carousel_and_rentals() -> None:
+    html_with_related = """
+    <html>
+      <head>
+        <title>Casa à venda em Tirol, Natal - RN - Cód. T42</title>
+        <meta name="description" content="Casa com 160 m² em Tirol." />
+      </head>
+      <body>
+        <h1>Casa em Tirol</h1>
+        <div class="price">R$ 750.000,00</div>
+        <ul class="specs">
+          <li title="Quartos"><span>3</span></li>
+          <li aria-label="Suítes"><span>2</span></li>
+          <li title="Banheiros"><span>1</span></li>
+          <li><img alt="Vagas" /><span>2</span></li>
+        </ul>
+        <section class="imoveis-relacionados">
+          <article class="card">Mansão 500 m², 6 quartos, 8 banheiros por R$ 3.500.000,00</article>
+        </section>
+        <div id="semelhantes">Cobertura 400 m², 5 suítes, R$ 2.900.000,00</div>
+      </body>
+    </html>
+    """
+    scraper = AgencyScraper(urls=[])
+    item = scraper.parse_detail_page(
+        html_with_related,
+        "https://agencia.com.br/imovel/casa-tirol-id-42",
+        "agencia.com.br",
+    )
+    assert item is not None
+    assert item.price_brl == 750_000.0
+    assert item.area_m2 == 160.0
+    assert item.bedrooms == 3
+    assert item.bathrooms == 3  # 2 suítes + 1 banheiro, NOT 8 from related carousel
+    assert item.garage_spots == 2
+    assert item.city == "Natal" and item.neighborhood == "Tirol"
+    assert item.external_code == "T42"
+
+    rental_html = """
+    <html>
+      <head><title>Apartamento para locação em Ponta Negra, Natal - RN</title></head>
+      <body><h1>Apartamento para aluguel</h1><div>R$ 30.000,00/mês</div></body>
+    </html>
+    """
+    assert (
+        scraper.parse_detail_page(
+            rental_html,
+            "https://agencia.com.br/imovel/apto-aluguel-1",
+            "agencia.com.br",
+        )
+        is None
+    )
+
+    json_ld_html = """
+    <html>
+      <head>
+        <title>Apartamento em Candelária, Natal - RN</title>
+        <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "Apartment",
+            "name": "Apartamento em Candelária, Natal - RN",
+            "description": "95 m², 3 quartos",
+            "sku": "LD95",
+            "url": "https://agencia.com.br/imovel/apto-candelaria-95",
+            "offers": {"@type": "Offer", "price": "510000"}
+          }
+        </script>
+      </head>
+      <body>
+        <h1>Apartamento Candelária</h1>
+        <ul class="specs">
+          <li title="Suítes"><span>2</span></li>
+          <li title="Banheiros"><span>1</span></li>
+          <li title="Vagas"><span>2</span></li>
+        </ul>
+      </body>
+    </html>
+    """
+    ld_item = scraper.parse_detail_page(
+        json_ld_html,
+        "https://agencia.com.br/imovel/apto-candelaria-95",
+        "agencia.com.br",
+    )
+    assert ld_item is not None
+    assert ld_item.external_code == "LD95"
+    assert ld_item.area_m2 == 95.0
+    assert ld_item.bathrooms == 3
+    assert ld_item.garage_spots == 2
+
+
+def test_agency_scraper_adaptive_pagination_and_enrichment_priority() -> None:
+    page1_html = """
+    <html><body>
+      <article class="card">
+        <h3>Casa em Lagoa Nova</h3>
+        <a href="/imovel/casa-1">Ver</a>
+        <span>R$ 400.000,00 - 120 m² - 3 quartos - 2 banheiros - Natal - RN</span>
+      </article>
+      <nav><a href="/imoveis?page=2">2</a></nav>
+    </body></html>
+    """
+    # Page 2 deliberately points back to page 1 to verify visited-URL loop guard stops immediately
+    page2_html = """
+    <html><body>
+      <article class="card">
+        <h3>Apartamento em Tirol</h3>
+        <a href="/imovel/apto-2">Ver</a>
+        <span>R$ 520.000,00 - 90 m² - 2 quartos - 2 banheiros - Natal - RN</span>
+      </article>
+      <link rel="next" href="/imoveis" />
+    </body></html>
+    """
+    fetches: list[str] = []
+    pages = {
+        "https://agencia.com.br/imoveis": _mock_resp(page1_html),
+        "https://agencia.com.br/imoveis?page=2": _mock_resp(page2_html),
+    }
+
+    def _fake_fetch(url: str) -> tuple[str, MagicMock | None]:
+        fetches.append(url)
+        return ("ok", pages[url]) if url in pages else ("not_found", None)
+
+    scraper = AgencyScraper(
+        urls=["https://agencia.com.br/imoveis"],
+        max_pages=5,
+        delay_s=0.0,
+        use_sitemaps=False,
+    )
+    scraper._fetch = _fake_fetch  # type: ignore[method-assign]
+    items = scraper.run()
+    assert len(items) == 2
+    assert fetches == [
+        "https://agencia.com.br/imoveis",
+        "https://agencia.com.br/imoveis?page=2",
+    ]
+
+    # Enrichment priority: missing area_m2 must be fetched before missing bathrooms under budget=1
+    item_no_bath = RawProperty(
+        source="agencia.com.br",
+        title="Apto com área",
+        prop_type="apartamento",
+        city="Natal",
+        price_brl=300_000.0,
+        area_m2=70.0,
+        bathrooms=None,
+        url="https://agencia.com.br/imovel/sem-banheiro",
+    )
+    item_no_area = RawProperty(
+        source="agencia.com.br",
+        title="Casa sem área",
+        prop_type="casa",
+        city="Natal",
+        price_brl=450_000.0,
+        area_m2=None,
+        bathrooms=2,
+        url="https://agencia.com.br/imovel/sem-area",
+    )
+    detail_fetches: list[str] = []
+
+    def _fake_detail_fetch(url: str) -> tuple[str, MagicMock | None]:
+        detail_fetches.append(url)
+        html = "<html><head><title>Casa 150 m², 3 quartos</title></head><body></body></html>"
+        return ("ok", _mock_resp(html))
+
+    enrich_scraper = AgencyScraper(urls=[], delay_s=0.0, max_detail_fetches=1)
+    enrich_scraper._fetch = _fake_detail_fetch  # type: ignore[method-assign]
+    filled = enrich_scraper.enrich_missing_metrics([item_no_bath, item_no_area])
+    assert filled == 1
+    assert detail_fetches == ["https://agencia.com.br/imovel/sem-area"]
+    assert item_no_area.area_m2 == 150.0
+
+
+def test_cli_defaults_and_sitemap_flags() -> None:
+    from data.scrape_real_properties import build_parser
+
+    parser = build_parser()
+    defaults = parser.parse_args([])
+    assert defaults.max_pages == 8
+    assert defaults.max_detail_fetches == 250
+    assert defaults.use_sitemaps is True
+    assert defaults.max_sitemap_urls == 120
+    assert defaults.save_agencies_snapshot is None
+
+    disabled = parser.parse_args(
+        ["--no-sitemaps", "--max-sitemap-urls", "40", "--save-agencies-snapshot", "snap.csv"]
+    )
+    assert disabled.use_sitemaps is False
+    assert disabled.max_sitemap_urls == 40
+    assert disabled.save_agencies_snapshot == "snap.csv"
 
