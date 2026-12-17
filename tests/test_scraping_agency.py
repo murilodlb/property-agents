@@ -10,7 +10,12 @@ from data.discover_rn_agencies import (
     extract_candidate_domains_from_search_html,
     probe_agency_domain,
 )
-from data.scrape_real_properties import AgencyScraper, RawProperty, sanitize_items
+from data.scrape_real_properties import (
+    AgencyScraper,
+    RawProperty,
+    _extract_external_code,
+    sanitize_items,
+)
 from data.scraping.pagination_and_sitemaps import (
     discover_next_page_url,
     fetch_sitemap_listing_urls,
@@ -1075,4 +1080,107 @@ def test_probe_agency_domain_enforces_live_delay_and_robots_txt(
     no_robots_rep = probe_agency_domain("semrobots.com.br", fetch_fn=_no_robots_fetch)
     assert no_robots_rep.status == "productive"
     assert no_robots_rep.recommended_urls == ["https://semrobots.com.br/"]
+
+
+def test_reject_category_index_urls_and_pages() -> None:
+    assert (
+        is_sale_detail_url(
+            "https://www.barettaimoveis.com.br/imovel/venda/casa/mossoro",
+            "barettaimoveis.com.br",
+        )
+        is False
+    )
+    assert (
+        is_sale_detail_url(
+            "https://www.barettaimoveis.com.br/imovel/casa-mossoro-CA0750-PEP",
+            "barettaimoveis.com.br",
+        )
+        is True
+    )
+    baretta = get_site_spec("barettaimoveis.com.br")
+    assert baretta is not None
+    assert baretta.seed_urls == (
+        "https://www.barettaimoveis.com.br/imovel/venda/apartamento/mossoro",
+        "https://www.barettaimoveis.com.br/imovel/venda/casa/mossoro",
+        "https://www.barettaimoveis.com.br/imovel/venda/terreno/mossoro",
+    )
+
+    category_html = """
+    <html>
+      <head><title>Imóveis Disponíveis, Venda, Casa, Mossoró</title></head>
+      <body>
+        <h1>Imóveis Disponíveis, Venda, Casa, Mossoró</h1>
+        <div>R$ 350.000,00 - 120 m²</div>
+      </body>
+    </html>
+    """
+    scraper = AgencyScraper(urls=[])
+    assert (
+        scraper.parse_detail_page(
+            category_html,
+            "https://www.barettaimoveis.com.br/imovel/venda/casa/mossoro",
+            "barettaimoveis.com.br",
+        )
+        is None
+    )
+
+
+def test_code_extract_avoids_substring_collisions() -> None:
+    code = _extract_external_code(
+        "Imóvel reformado e refinado, código interno /imovel/terreno-HB1445"
+    )
+    assert code == "HB1445"
+
+
+def test_harvest_domain_sitemap_aborts_immediately_on_blocked() -> None:
+    # (a) 403 on sitemap.xml aborts immediately without fetching further sitemaps/details
+    fetches_sitemap_blocked: list[str] = []
+
+    def _fetch_sitemap_blocked(url: str) -> tuple[str, MagicMock | None]:
+        fetches_sitemap_blocked.append(url)
+        if url.endswith("robots.txt"):
+            return ("not_found", None)
+        if url.endswith("sitemap.xml"):
+            return ("blocked", None)
+        return ("ok", _mock_resp("<urlset></urlset>"))
+
+    scraper1 = AgencyScraper(urls=[], delay_s=0.0, use_sitemaps=True, max_sitemap_urls=10)
+    scraper1._fetch = _fetch_sitemap_blocked  # type: ignore[method-assign]
+    res1 = scraper1._harvest_domain_sitemap(
+        "https://bloqueada.com.br/", "bloqueada.com.br", set(), set()
+    )
+    assert res1 == []
+    assert fetches_sitemap_blocked == [
+        "https://bloqueada.com.br/robots.txt",
+        "https://bloqueada.com.br/sitemap.xml",
+    ]
+
+    # (b) 403 during detail fetch loop aborts immediately before remaining detail URLs
+    sitemap_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://agencia.com.br/imovel/casa-id-1</loc></url>
+      <url><loc>https://agencia.com.br/imovel/casa-id-2</loc></url>
+      <url><loc>https://agencia.com.br/imovel/casa-id-3</loc></url>
+    </urlset>"""
+    fetches_detail_blocked: list[str] = []
+
+    def _fetch_detail_blocked(url: str) -> tuple[str, MagicMock | None]:
+        fetches_detail_blocked.append(url)
+        if url.endswith("robots.txt"):
+            return ("ok", _mock_resp("User-agent: *\nSitemap: https://agencia.com.br/sitemap.xml\n"))
+        if url.endswith("sitemap.xml"):
+            return ("ok", _mock_resp(sitemap_xml))
+        return ("blocked", None)
+
+    scraper2 = AgencyScraper(urls=[], delay_s=0.0, use_sitemaps=True, max_sitemap_urls=10)
+    scraper2._fetch = _fetch_detail_blocked  # type: ignore[method-assign]
+    res2 = scraper2._harvest_domain_sitemap(
+        "https://agencia.com.br/", "agencia.com.br", set(), set()
+    )
+    assert res2 == []
+    assert fetches_detail_blocked == [
+        "https://agencia.com.br/robots.txt",
+        "https://agencia.com.br/sitemap.xml",
+        "https://agencia.com.br/imovel/casa-id-1",
+    ]
 

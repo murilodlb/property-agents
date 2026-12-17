@@ -212,20 +212,23 @@ def detect_city_and_neighborhood(
     URL hints, since URL slugs reuse it generically).
     """
     city = ""
+    unlisted_cand = ""
     m = _CITY_RN_RE.search(text)
     if m:
         cand = m.group(1).strip()
         city = _find_known(KNOWN_RN_CITIES, cand)
         if not city and not _find_known(KNOWN_NEIGHBORHOODS, cand) and len(cand.split()) <= 4:
-            city = cand
+            unlisted_cand = cand
     city = city or _find_known(KNOWN_RN_CITIES, text)
     for fb in fallbacks:
         if city:
             break
         city = _find_known(KNOWN_RN_CITIES, fb)
+    city = city or unlisted_cand
 
     if not city:
-        if not strict_rn or _RN_MARKER_RE.search(" ".join([text, *fallbacks])):
+        cleaned_marker_blob = _CODE_IN_TEXT_RE.sub(" ", " ".join([text, *fallbacks]))
+        if not strict_rn or _RN_MARKER_RE.search(cleaned_marker_blob):
             city = default_city
 
     neighborhood = _find_known(KNOWN_NEIGHBORHOODS, text)

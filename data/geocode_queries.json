@@ -3977,5 +3977,54 @@
 "tipo": "suburb",
 "categoria": "boundary",
 "nome": "Santo Antônio do Potengi, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"Dix-Sept Rosado, Mossoró, RN, Brasil": {
+"lat": -5.2014882,
+"lon": -37.3649222,
+"tipo": "aeroway",
+"categoria": "aeroway",
+"nome": "Dix-sept Rosado, Rua Zeca Medeiros, Lagoa do Mato, Mossoró, Rio Grande do Norte, Região Nordeste, 59604-200, Brasil"
+},
+"Doze Anos, Mossoró, RN, Brasil": {
+"lat": -5.1897814,
+"lon": -37.3507153,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Doze Anos, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Sumaré, Mossoró, RN, Brasil": {
+"lat": -5.2331156,
+"lon": -37.3370185,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Alto do Sumaré, Mossoró, Rio Grande do Norte, Região Nordeste, 59634-172, Brasil"
+},
+"Planalto, Mossoró, RN, Brasil": {
+"lat": -5.2199344,
+"lon": -37.3384363,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Planalto 13 de Maio, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Paredões, Mossoró, RN, Brasil": {
+"lat": -5.1800072,
+"lon": -37.3305597,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Paredões, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Presidente Costa e Silva, Mossoró, RN, Brasil": {
+"lat": -5.1514684,
+"lon": -37.3646801,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Avenida Presidente Costa e Silva, Abolição, Mossoró, Rio Grande do Norte, Região Nordeste, 59615-035, Brasil"
+},
+"São Miguel do Gostoso, RN, Brasil": {
+"lat": -5.1230207,
+"lon": -35.6353882,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "São Miguel do Gostoso, Rio Grande do Norte, Região Nordeste, 59585-000, Brasil"
 }
 }

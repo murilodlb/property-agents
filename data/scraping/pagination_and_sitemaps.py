@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 _NEXT_TEXT_RE = re.compile(r"^(?:pr[óo]xim[ao]s?|seguinte|›|»|>)$", flags=re.IGNORECASE)
 
 _DETAIL_PATH_PATTERNS = (
-    re.compile(r"/imovel/[^/]+", flags=re.IGNORECASE),
+    re.compile(r"/imovel/(?:[^/]+/)*[^/]*\d[^/]*", flags=re.IGNORECASE),
     re.compile(r"/imoveis/[^/]+/[^/]*\d+", flags=re.IGNORECASE),
     re.compile(r"/comprar/.+/\d+", flags=re.IGNORECASE),
     re.compile(r"-id-\d+", flags=re.IGNORECASE),

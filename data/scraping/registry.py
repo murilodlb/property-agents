@@ -75,10 +75,10 @@ RN_AGENCY_REGISTRY: tuple[AgencySiteSpec, ...] = (
     ),
     AgencySiteSpec(
         domain="barettaimoveis.com.br",
-        seed_urls=_kenlo_paths(
-            "https://www.barettaimoveis.com.br",
-            ("apartamento", "casa", "terreno"),
-            ("mossoro",),
+        seed_urls=(
+            "https://www.barettaimoveis.com.br/imovel/venda/apartamento/mossoro",
+            "https://www.barettaimoveis.com.br/imovel/venda/casa/mossoro",
+            "https://www.barettaimoveis.com.br/imovel/venda/terreno/mossoro",
         ),
         default_city="Mossoró",
     ),

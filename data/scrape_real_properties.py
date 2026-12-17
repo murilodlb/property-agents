@@ -332,10 +332,10 @@ _NON_SALE_PRICE_CONTAINER_RE = re.compile(
     flags=re.IGNORECASE,
 )
 _CODE_EXTRACT_RE = re.compile(
-    r"(?:c[óo]d\.?|ref\.?|#)\s*[:.]?\s*([A-Z0-9-]{2,14})\b"
-    r"|\b([A-Z]{2}\d{3,5}(?:-[A-Z]{2,4})?)\b"
+    r"(?:\b(?:c[óo]d(?:igo)?\.?|ref\.?)|#)\s*[:.]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9-]{2,14})\b"
+    r"|\b([A-Z]{2}\d{3,5}(?:-[A-Z0-9]{2,6})?)\b"
     r"|-id-(\d+)\b"
-    r"|/imovel/(\d+)/",
+    r"|/imovel/(\d+)(?:/|$)",
     flags=re.IGNORECASE,
 )
 
@@ -944,6 +944,12 @@ class AgencyScraper:
         )
         title_context = " ".join(p for p in (title_tag_text, og_title, h1_text, url_path) if p)
 
+        if (
+            _JUNK_RE.search(title_context)
+            or re.search(r"\bim[óo]veis\s+dispon[íi]veis\b", title_context, re.IGNORECASE)
+            or len(self._extract_html_cards(cleaned_soup, domain, url)) >= 2
+        ):
+            return None
         if _SOLD_RE.search(detail_text):
             return None
         if detect_foreign_state(detail_text) or detect_foreign_state(url):
@@ -1001,7 +1007,7 @@ class AgencyScraper:
             it
             for it in items
             if it.url
-            and it.url not in self._catalog_urls
+            and _canonical_url(it.url) not in self._catalog_urls
             and _canonical_url(it.url) not in self._fetched_detail_urls
             and (
                 it.area_m2 is None
@@ -1014,8 +1020,9 @@ class AgencyScraper:
         unique_urls: list[str] = []
         seen_urls: set[str] = set()
         for it in prioritized:
-            if it.url not in seen_urls:
-                seen_urls.add(it.url)
+            canon = _canonical_url(it.url)
+            if canon not in seen_urls:
+                seen_urls.add(canon)
                 unique_urls.append(it.url)
                 if len(unique_urls) >= self.max_detail_fetches:
                     break
@@ -1023,13 +1030,16 @@ class AgencyScraper:
         print(f"[Detalhes] Buscando métricas em {len(unique_urls)} páginas de anúncio ...")
         metrics_by_url: dict[str, dict[str, Any]] = {}
         for url in unique_urls:
-            self._fetched_detail_urls.add(_canonical_url(url))
+            canon = _canonical_url(url)
+            self._fetched_detail_urls.add(canon)
             _, resp = self._fetch_throttled(url)
             if resp is None:
                 continue
             try:
                 detail_txt = self._detail_text(resp.text)
-                metrics_by_url[url] = extract_metrics_from_text(detail_txt)
+                metrics_by_url[canon] = extract_metrics_from_text(
+                    f"{detail_txt} {urlparse(url).path}"
+                )
             except Exception as exc:
                 log.warning("Detalhe ilegível em %s (%s: %s)", url, type(exc).__name__, exc)
                 continue
@@ -1037,7 +1047,7 @@ class AgencyScraper:
         filled = 0
         baths_filled = 0
         for it in targets:
-            metrics = metrics_by_url.get(it.url)
+            metrics = metrics_by_url.get(_canonical_url(it.url))
             if not metrics:
                 continue
             if it.area_m2 is None and metrics["area_m2"] is not None:
@@ -1077,10 +1087,10 @@ class AgencyScraper:
             if canon_page in visited_page_urls:
                 break
             visited_page_urls.add(canon_page)
-            self._catalog_urls.add(current_url)
+            self._catalog_urls.add(canon_page)
             print(f"[Agência: {domain}] Coletando {current_url} ...")
             status, resp = self._fetch_throttled(current_url)
-            if status != "blocked":
+            if status in ("ok", "not_found"):
                 saw_unblocked_response = True
             if resp is None:
                 if status == "not_found" and page_num > 1:
@@ -1127,9 +1137,16 @@ class AgencyScraper:
         seen_detail_urls: set[str],
     ) -> list[RawProperty]:
         """Fetch XML sitemap detail URLs for a domain and parse them with strict RN guards."""
+        blocked = False
 
         def _fetch_bytes(target_url: str) -> bytes | None:
-            _, resp = self._fetch_throttled(target_url)
+            nonlocal blocked
+            if blocked:
+                return None
+            status, resp = self._fetch_throttled(target_url)
+            if status == "blocked":
+                blocked = True
+                return None
             if resp is None:
                 return None
             raw_content = getattr(resp, "content", None)
@@ -1143,7 +1160,7 @@ class AgencyScraper:
             _fetch_bytes,
             max_urls=self.max_sitemap_urls,
         )
-        if not sitemap_urls:
+        if blocked or not sitemap_urls:
             return []
         print(
             f"[Sitemap: {domain}] {len(sitemap_urls)} URL(s) de anúncios descoberta(s); "
@@ -1156,7 +1173,9 @@ class AgencyScraper:
                 continue
             seen_detail_urls.add(canon_detail)
             self._fetched_detail_urls.add(canon_detail)
-            _, resp = self._fetch_throttled(detail_url)
+            status, resp = self._fetch_throttled(detail_url)
+            if status == "blocked":
+                break
             if resp is None:
                 continue
             try:

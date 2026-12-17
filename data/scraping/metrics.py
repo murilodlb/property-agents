@@ -29,7 +29,12 @@ _BEDROOMS_RE = re.compile(
 )
 _BATH_NUM_RE = re.compile(
     r"\b(\d{1,2})\s*(?:banheiros?(?:\s+sociais?|\s+social)?|banheiro\(s\)"
-    r"|wc(?:\s+social|\s+emp)?|bwc|banh?\.)(?!\w)",
+    r"|wc(?:\s+social|\s+emp)?|bwc|banh?\.)(?!\w)"
+    r"|\bbanheiros?\s*(?:no\s+total|ao\s+todo)\s*[:=]?\s*(\d{1,2})(?!\w)",
+    flags=re.IGNORECASE,
+)
+_EXPLICIT_SOCIAL_BATH_RE = re.compile(
+    r"\b(?:banheiros?\s+sociais?|banheiro\s+social|wc\s+social)\b",
     flags=re.IGNORECASE,
 )
 _WC_EMP_RE = re.compile(r"\bwc\s+emp\b", flags=re.IGNORECASE)
@@ -111,9 +116,12 @@ def parse_brl_number(text: str | float | int | None) -> float | None:
 def normalize_prop_type(text: str) -> str | None:
     """Maps raw Portuguese property descriptions to casa, apartamento, terreno, or comercial."""
     t = text.strip().lower()
-    # Strip subordinate phrases so "área do terreno" or "sala de estar" don't misclassify
+    # Strip subordinate phrases ("área do terreno", "sala de estar", "1 sala(s)")
     t_clean = re.sub(
-        r"(?:área|area)\s+do\s+terreno|sala\s+(?:de\s+estar|de\s+jantar|para\s+\d|ampla|com\s+varanda)",
+        r"(?:área|area)\s+do\s+terreno"
+        r"|\b\d+\s*sala(?:\(s\))?s?(?!\w)"
+        r"|sala\s+(?:de\s+estar|de\s+jantar|de\s+tv|de\s+visitas?|[íi]ntima"
+        r"|para\s+\d|ampla|com\s+varanda|2\s+ambientes|dois\s+ambientes)",
         "",
         t,
     )
@@ -137,6 +145,8 @@ def normalize_prop_type(text: str) -> str | None:
         return "casa"
     if any(k in t_clean for k in ["terreno", "lote", "gleba", "chácara", "chacara"]):
         return "terreno"
+    if re.search(r"/sala(?:/|$|-)|\bsala\b", t_clean):
+        return "comercial"
     return None
 
 
@@ -197,7 +207,7 @@ def extract_room_counts(text: str, prop_type: str | None = None) -> dict[str, in
     bath_val: int | None = None
     m_bath = _BATH_NUM_RE.search(stripped)
     if m_bath:
-        bath_val = int(m_bath.group(1))
+        bath_val = int(next(g for g in m_bath.groups() if g is not None))
     else:
         unnumbered_baths = 0
         if _WC_EMP_RE.search(stripped):
@@ -214,11 +224,24 @@ def extract_room_counts(text: str, prop_type: str | None = None) -> dict[str, in
     elif _LAVABO_UNNUM_RE.search(stripped):
         lavabo_val = 1
 
-    if _EXPLICIT_TOTAL_BATH_RE.search(stripped) and bath_val is not None:
-        bathrooms: int | None = max(bath_val, suites or 0)
+    s = suites if (suites is not None and suites > 0) else 0
+    b = bath_val or 0
+    lv = lavabo_val or 0
+    if s == 0 and bath_val is None and lavabo_val is None:
+        bathrooms: int | None = None
+    elif _EXPLICIT_TOTAL_BATH_RE.search(stripped) and bath_val is not None:
+        bathrooms = max(b, s)
+    elif s > 0 and bath_val is not None:
+        if (
+            _EXPLICIT_SOCIAL_BATH_RE.search(stripped)
+            or b < s
+            or (b == s and (bedrooms is None or bedrooms > s))
+        ):
+            bathrooms = s + b + lv
+        else:
+            bathrooms = b + lv
     else:
-        summed = (suites if suites and suites > 0 else 0) + (bath_val or 0) + (lavabo_val or 0)
-        bathrooms = summed if summed > 0 else None
+        bathrooms = s + b + lv
 
     m_gar = _GARAGE_RE.search(stripped)
     garage_spots = int(m_gar.group(1)) if m_gar else None

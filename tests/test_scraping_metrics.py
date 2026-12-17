@@ -8,6 +8,7 @@ from data.scraping.metrics import (
     extract_annotated_card_text,
     extract_metrics_from_text,
     extract_room_counts,
+    normalize_prop_type,
 )
 
 
@@ -146,3 +147,44 @@ def test_accent_folded_slugs_and_strict_rn_with_marker() -> None:
 
     city_cm, _ = detect_city_and_neighborhood("Terreno em ceara-mirim")
     assert city_cm == "Ceará-Mirim"
+
+
+def test_normalize_prop_type_sala_vs_caixa_and_count_after_label_bathrooms() -> None:
+    assert normalize_prop_type("/comprar/rn/natal/petropolis/sala/11652738") == "comercial"
+    assert (
+        normalize_prop_type("Casa, 73.00 de área total, 2 qto(s), WC, 1 sala(s), cozinha.")
+        == "casa"
+    )
+    r = extract_room_counts("banheiros no total: 4, sendo 3 suítes")
+    assert r["bathrooms"] == 4
+    assert r["suites"] == 3
+
+
+def test_universal_suite_and_bathroom_reconciliation() -> None:
+    # Kenlo-style totals: bath_val already includes suites
+    r_kenlo1 = extract_room_counts(
+        "Apartamento 102 m², 3 quartos, 3 suítes, 4 banheiros, 2 vagas"
+    )
+    assert r_kenlo1["bathrooms"] == 4
+
+    r_kenlo2 = extract_room_counts("Flat 56 m², 2 quartos, 2 suítes, 2 banheiros")
+    assert r_kenlo2["bathrooms"] == 2
+
+    # Separate social-bathroom counts: sum suites + bath_val
+    r_sep1 = extract_room_counts("Casa 3 quartos, 3 suítes, 1 banheiro")
+    assert r_sep1["bathrooms"] == 4
+
+    r_sep2 = extract_room_counts("Apto 3 quartos (sendo 1 suíte), 1 banheiro")
+    assert r_sep2["bathrooms"] == 2
+
+
+def test_city_detection_prefers_known_fallback_over_unlisted_rn_candidate() -> None:
+    city, _ = detect_city_and_neighborhood(
+        "Terreno em Praia de Graçandu - RN",
+        fallbacks=["https://agencia.com.br/imovel/terreno-praia-de-gracandu-extremoz-rn"],
+    )
+    assert city == "Extremoz"
+
+    # Listing code ending in -RN must not satisfy strict_rn marker check
+    city_code, _ = detect_city_and_neighborhood("Casa 3 quartos CA1234-RN", strict_rn=True)
+    assert city_code == ""
