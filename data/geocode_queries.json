@@ -4026,5 +4026,50 @@
 "tipo": "municipality",
 "categoria": "boundary",
 "nome": "São Miguel do Gostoso, Rio Grande do Norte, Região Nordeste, 59585-000, Brasil"
+},
+"estruturada|248 Rua Joao B. W. De Sa Leitao|Assú|RN|Brasil": null,
+"Rua Joao B. W. De Sa Leitao, Açu, Assú, RN, Brasil": null,
+"Rua Joao B. W. De Sa Leitao, Assú, RN, Brasil": null,
+"Açu, Assú, RN, Brasil": {
+"lat": -5.5967456,
+"lon": -37.0113996,
+"tipo": "city_district",
+"categoria": "boundary",
+"nome": "Assu, Rio Grande do Norte, Região Nordeste, 59650-000, Brasil"
+},
+"Rua Luiz Lucas Da Fonseca, Centro, Carnaubais, RN, Brasil": null,
+"Centro, Carnaubais, RN, Brasil": null,
+"estruturada|28 Rua Lourival Fonseca|Carnaubais|RN|Brasil": null,
+"estruturada|250 Rua Princesa Maria Barbara|Ceará-Mirim|RN|Brasil": null,
+"Rua Princesa Maria Barbara, Massaranduba, Ceará-Mirim, RN, Brasil": null,
+"Rua Princesa Maria Barbara, Ceará-Mirim, RN, Brasil": null,
+"estruturada|80 Rua Hermes Dantas|Ceará-Mirim|RN|Brasil": null,
+"estruturada|552 Rua Antonio Alcivan Alves Da Silva|Mossoró|RN|Brasil": {
+"lat": -5.2178799,
+"lon": -37.3385314,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Antônio Alcivan Alves da Silva, Planalto 13 de Maio, Mossoró, Rio Grande do Norte, Região Nordeste, 59631-387, Brasil"
+},
+"estruturada|40 Rua Luiz De Franca Tito Jacome|Mossoró|RN|Brasil": {
+"lat": -5.1358802,
+"lon": -37.3616876,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Luiz de França Tito Jácome, Abolição, Mossoró, Rio Grande do Norte, Região Nordeste, 59615-035, Brasil"
+},
+"Rua Noemia Silva Orane, Regomoleiro, São Gonçalo do Amarante, RN, Brasil": {
+"lat": -5.791798,
+"lon": -35.2956686,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Noêmia Silva Orane, Regomoleiro, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"estruturada|44 Rua Irma Maria Cristofora Duarte|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7792059,
+"lon": -35.2940413,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Irmã Maria Cristófora Duarte, Santa Beatriz, Parque dos Ipês, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
 }
 }
