@@ -3247,5 +3247,829 @@
 "tipo": "residential",
 "categoria": "highway",
 "nome": "Rua Poços de Caldas, Nova Parnamirim, Parnamirim, Rio Grande do Norte, Região Nordeste, 59088-760, Brasil"
+},
+"Pitimbu, Natal, RN, Brasil": {
+"lat": -5.8633093,
+"lon": -35.2324324,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Pitimbu, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Nova Betânia, Grossos, RN, Brasil": null,
+"Santo Antônio, Mossoró, RN, Brasil": {
+"lat": -5.1663384,
+"lon": -37.3432675,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Santo Antônio, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Nova Betânia, Mossoró, RN, Brasil": {
+"lat": -5.178768,
+"lon": -37.366683,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Nova Betânia, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Alto de São Manoel, Mossoró, RN, Brasil": {
+"lat": -5.2101249,
+"lon": -37.3334201,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Alto de São Manoel, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Nova Descoberta, Mossoró, RN, Brasil": null,
+"Nova Betânia, Natal, RN, Brasil": null,
+"Nova Betânia, Tibau, RN, Brasil": null,
+"Tibau, RN, Brasil": {
+"lat": -4.8349636,
+"lon": -37.2542651,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "Tibau, Rio Grande do Norte, Região Nordeste, 59678-000, Brasil"
+},
+"estruturada|1897 Avenida Musicista Samuel Sandoval Da Fonseca|Assú|RN|Brasil": {
+"lat": -5.5737949,
+"lon": -36.9287054,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Avenida Musicista Samuel Sandoval da Fonseca, Vista Bela, Assu, Rio Grande do Norte, Região Nordeste, 59650-000, Brasil"
+},
+"estruturada|586 Rua Geraldo Paraguai De Araujo|Assú|RN|Brasil": null,
+"Rua Geraldo Paraguai De Araujo, Quinta Do Farol, Assú, RN, Brasil": null,
+"Rua Geraldo Paraguai De Araujo, Assú, RN, Brasil": null,
+"estruturada|102 Rua Joao Maciel Da Silva|Assú|RN|Brasil": null,
+"Rua Joao Maciel Da Silva, Quinta Do Farol, Assú, RN, Brasil": null,
+"Rua Joao Maciel Da Silva, Assú, RN, Brasil": null,
+"estruturada|231 Rua Do Vaqueiro|Ceará-Mirim|RN|Brasil": {
+"lat": -5.6378768,
+"lon": -35.4346367,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua do Vaqueiro, Novos Tempos, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"estruturada|439 Rua Compositor Heitor Villas Lobo|Ceará-Mirim|RN|Brasil": null,
+"Rua Compositor Heitor Villas Lobo, Massaranduba, Ceará-Mirim, RN, Brasil": null,
+"Rua Compositor Heitor Villas Lobo, Ceará-Mirim, RN, Brasil": null,
+"estruturada|294 Rua Jose Wilson Ferreira Da Silva|Ceará-Mirim|RN|Brasil": null,
+"Rua Jose Wilson Ferreira Da Silva, Planalto, Ceará-Mirim, RN, Brasil": null,
+"estruturada|793 Rua Helio Venancio Rodrigues|Ceará-Mirim|RN|Brasil": null,
+"Rua Helio Venancio Rodrigues, Bairro Planalto, Ceará-Mirim, RN, Brasil": null,
+"Rua Helio Venancio Rodrigues, Ceará-Mirim, RN, Brasil": null,
+"estruturada|900 Rua Claudio Santoro|Ceará-Mirim|RN|Brasil": {
+"lat": -5.7129488,
+"lon": -35.3671219,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Cláudio Santoro, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"estruturada|5230 Rua Alecrim|Ceará-Mirim|RN|Brasil": {
+"lat": -5.6420954,
+"lon": -35.4182363,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Ary Alecrim Pacheco, Centro, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"Rua Alecrim, Sao Geraldo, Ceará-Mirim, RN, Brasil": null,
+"Rua Alecrim, Ceará-Mirim, RN, Brasil": {
+"lat": -5.6420954,
+"lon": -35.4182363,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Ary Alecrim Pacheco, Centro, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"estruturada|238 Rua Alfazema|Ceará-Mirim|RN|Brasil": null,
+"Rua Alfazema, Centro, Ceará-Mirim, RN, Brasil": null,
+"Rua Alfazema, Ceará-Mirim, RN, Brasil": null,
+"estruturada|312 Rua Nilcea De Sa Dantas|Ceará-Mirim|RN|Brasil": {
+"lat": -5.6544817,
+"lon": -35.4581947,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Nilcea de Sá Dantas, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"estruturada|214 Rua Itamar Marinho|Ceará-Mirim|RN|Brasil": {
+"lat": -5.6551804,
+"lon": -35.4582205,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Itamar Marinho, Jacoca do Meio, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, 59570-000, Brasil"
+},
+"estruturada|165 Rua Zilar Soares|Ceará-Mirim|RN|Brasil": null,
+"Rua Zilar Soares, Centro, Ceará-Mirim, RN, Brasil": null,
+"estruturada|153 Rua Abrahao Barreto|Ceará-Mirim|RN|Brasil": null,
+"Rua Abrahao Barreto, Planalto, Ceará-Mirim, RN, Brasil": null,
+"Rua Abrahao Barreto, Ceará-Mirim, RN, Brasil": null,
+"estruturada|33 Rua Francisco Gonçalves De Almeida|Currais Novos|RN|Brasil": null,
+"Rua Francisco Gonçalves De Almeida, Auto De Santa Rita, Currais Novos, RN, Brasil": null,
+"Rua Francisco Gonçalves De Almeida, Currais Novos, RN, Brasil": null,
+"Auto De Santa Rita, Currais Novos, RN, Brasil": null,
+"Currais Novos, RN, Brasil": {
+"lat": -6.2626676,
+"lon": -36.5173039,
+"tipo": "district",
+"categoria": "boundary",
+"nome": "Currais Novos, Rio Grande do Norte, Região Nordeste, 59380-000, Brasil"
+},
+"Rua Pedro Fidelis, Paizinho Maria, Currais Novos, RN, Brasil": {
+"lat": -6.2561535,
+"lon": -36.4996901,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Pedro Fidelis, Paizinho Maria, Currais Novos, Rio Grande do Norte, Região Nordeste, 59380-000, Brasil"
+},
+"estruturada|58 Rua 14 Biz|Extremoz|RN|Brasil": null,
+"Rua 14 Biz, Centro, Extremoz, RN, Brasil": null,
+"Rua 14 Biz, Extremoz, RN, Brasil": null,
+"Rua Projetada 08, Extremoz, Extremoz, RN, Brasil": {
+"lat": -5.669479,
+"lon": -35.2885826,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Projetada, Murici, Nova Extremoz, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"Rua Rio Guajiru, Moinho, Extremoz, RN, Brasil": {
+"lat": -5.688897,
+"lon": -35.2844497,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Rio Guajiru, Extremoz - Moinho, Jardins, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"Rua 01, Moinho, Extremoz, RN, Brasil": {
+"lat": -5.6875512,
+"lon": -35.2699017,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Tavares De Lyra, Moinho dos Ventos, Jardins, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"estruturada|66 Rua Atlantico|Extremoz|RN|Brasil": {
+"lat": -5.6813386,
+"lon": -35.2802297,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Atlântico, Parque das Carmélias, Jardins, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"estruturada|753 Travessa Ada Rogato|Extremoz|RN|Brasil": null,
+"Travessa Ada Rogato, Santos Dumont, Extremoz, RN, Brasil": null,
+"Travessa Ada Rogato, Extremoz, RN, Brasil": null,
+"estruturada|177 Rua Piaui|Extremoz|RN|Brasil": {
+"lat": -5.677988,
+"lon": -35.2754644,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Piaui, Central Park Club B, Estivas, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"estruturada|70 Rua Mar Egeu|Extremoz|RN|Brasil": {
+"lat": -5.6975791,
+"lon": -35.2822592,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Mar Egeu, Villa Maria, Jardins, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"estruturada|1494 Rua Nossa Senhora Das Gracas|Extremoz|RN|Brasil": null,
+"Rua Nossa Senhora Das Gracas, Centro, Extremoz, RN, Brasil": null,
+"Rua Nossa Senhora Das Gracas, Extremoz, RN, Brasil": null,
+"estruturada|1198 Rua Nossa Senhora Das Gracas|Extremoz|RN|Brasil": null,
+"Rua Nossa Senhora Das Gracas, Loteamento Riviera, Extremoz, RN, Brasil": null,
+"estruturada|86 Rua Nova São Paulo|Extremoz|RN|Brasil": null,
+"Rua Nova São Paulo, Murici, Extremoz, RN, Brasil": null,
+"Rua Nova São Paulo, Extremoz, RN, Brasil": null,
+"Murici, Extremoz, RN, Brasil": {
+"lat": -5.6689644,
+"lon": -35.2929783,
+"tipo": "neighbourhood",
+"categoria": "place",
+"nome": "Murici, Nova Extremoz, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"Rua Projetada, Lot Pq Kamatau, Extremoz, RN, Brasil": null,
+"Lot Pq Kamatau, Extremoz, RN, Brasil": null,
+"estruturada|46 Rua Joao Barbalho|Goianinha|RN|Brasil": {
+"lat": -6.2860748,
+"lon": -35.2007975,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Vereador João Barbalho, Novo Horizonte, Goianinha, Rio Grande do Norte, Região Nordeste, 59173-000, Brasil"
+},
+"Rua Joao Barbalho, Centro, Goianinha, RN, Brasil": null,
+"Rua Joao Barbalho, Goianinha, RN, Brasil": {
+"lat": -6.2860748,
+"lon": -35.2007975,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Vereador João Barbalho, Novo Horizonte, Goianinha, Rio Grande do Norte, Região Nordeste, 59173-000, Brasil"
+},
+"Centro, Goianinha, RN, Brasil": {
+"lat": -6.265936,
+"lon": -35.2094877,
+"tipo": "commercial",
+"categoria": "landuse",
+"nome": "Centro Comercial, Vila Helena, Goianinha, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Rua Francisco Amaro Dos Santos, Caminho Da Serra, Grossos, RN, Brasil": null,
+"Rua Francisco Amaro Dos Santos, Grossos, RN, Brasil": null,
+"estruturada|141 Rua Tarcisio Luiz Victor|Lagoa Nova|RN|Brasil": {
+"lat": -6.0943026,
+"lon": -36.4752826,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Tarcísio Luiz Victor, Lagoa Nova, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Lagoa Nova, RN, Brasil": {
+"lat": -6.0948803,
+"lon": -36.4704991,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "Lagoa Nova, Rio Grande do Norte, Região Nordeste, 59390-000, Brasil"
+},
+"estruturada|94 Alameda Verdes Mares|Macaíba|RN|Brasil": null,
+"Alameda Verdes Mares, Lagoa Das Pedras, Macaíba, RN, Brasil": null,
+"Alameda Verdes Mares, Macaíba, RN, Brasil": null,
+"Lagoa Das Pedras, Macaíba, RN, Brasil": {
+"lat": -5.8493729,
+"lon": -35.365061,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Lagoa das Pedras, Macaíba, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"estruturada|221 Rua Maria Rosa De Araujo|Mossoró|RN|Brasil": {
+"lat": -5.188635,
+"lon": -37.3122207,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Maria Rosa de Araujo, Rincão, Mossoró, Rio Grande do Norte, Região Nordeste, 59625-395, Brasil"
+},
+"estruturada|260 Rua Jardim Dracena|Mossoró|RN|Brasil": {
+"lat": -5.2357079,
+"lon": -37.3274506,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Jardim Dracena, Alto do Sumaré, Mossoró, Rio Grande do Norte, Região Nordeste, 59634-172, Brasil"
+},
+"estruturada|61 Rua Ozelita Ferreira De Melo|Mossoró|RN|Brasil": null,
+"Rua Ozelita Ferreira De Melo, Presidente Costa E Silva, Mossoró, RN, Brasil": null,
+"Rua Ozelita Ferreira De Melo, Mossoró, RN, Brasil": null,
+"estruturada|85 Rua Felix Jose De Morais|Mossoró|RN|Brasil": null,
+"Rua Felix Jose De Morais, Santa Delmira, Mossoró, RN, Brasil": null,
+"Rua Felix Jose De Morais, Mossoró, RN, Brasil": null,
+"estruturada|85 Rua Antonia Rodrigues Dantas|Mossoró|RN|Brasil": null,
+"Rua Antonia Rodrigues Dantas, Presidente Costa E Silva, Mossoró, RN, Brasil": null,
+"Rua Antonia Rodrigues Dantas, Mossoró, RN, Brasil": null,
+"estruturada|120 Rua Porto Do Mangue|Mossoró|RN|Brasil": null,
+"Rua Porto Do Mangue, Itapetinga, Mossoró, RN, Brasil": null,
+"Rua Porto Do Mangue, Mossoró, RN, Brasil": null,
+"estruturada|150 Rua Rafael Godeiro|Mossoró|RN|Brasil": null,
+"Rua Rafael Godeiro, Itapetinga, Mossoró, RN, Brasil": null,
+"Rua Rafael Godeiro, Mossoró, RN, Brasil": null,
+"estruturada|50 Rua Londrina|Mossoró|RN|Brasil": {
+"lat": -5.2434115,
+"lon": -37.3195614,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Londrina, Alto do Sumaré, Mossoró, Rio Grande do Norte, Região Nordeste, 59634-172, Brasil"
+},
+"estruturada|95 Rua Francisco Gurgel De Brito|Mossoró|RN|Brasil": null,
+"Rua Francisco Gurgel De Brito, Presidente Costa E Silva, Mossoró, RN, Brasil": null,
+"Rua Francisco Gurgel De Brito, Mossoró, RN, Brasil": null,
+"estruturada|110 Rua Das Lobelias|Mossoró|RN|Brasil": null,
+"Rua Das Lobelias, Bom Jesus, Mossoró, RN, Brasil": null,
+"Rua Das Lobelias, Mossoró, RN, Brasil": null,
+"estruturada|1643 Rua Maria Neuraci De Sousa Santos|Mossoró|RN|Brasil": null,
+"Rua Maria Neuraci De Sousa Santos, Santa Julia, Mossoró, RN, Brasil": null,
+"Rua Maria Neuraci De Sousa Santos, Mossoró, RN, Brasil": null,
+"estruturada|1009 Travessa Alda Ramalho Pereira|Natal|RN|Brasil": null,
+"Travessa Alda Ramalho Pereira, Tirol, Natal, RN, Brasil": null,
+"Travessa Alda Ramalho Pereira, Natal, RN, Brasil": null,
+"estruturada|55 Rua Morais Navarro|Natal|RN|Brasil": {
+"lat": -5.8234645,
+"lon": -35.2106651,
+"tipo": "secondary",
+"categoria": "highway",
+"nome": "Rua Morais Navarro, Conjunto Nova Dimensão, Lagoa Nova, Zona Sul, Natal, Rio Grande do Norte, Região Nordeste, 59075-770, Brasil"
+},
+"estruturada|751 Rua Vereador Joao Alves Da Silva Filho|Natal|RN|Brasil": {
+"lat": -5.7915766,
+"lon": -35.1960438,
+"tipo": "tertiary",
+"categoria": "highway",
+"nome": "Rua Vereador João Alves da Silva Filho, Tirol, Natal, Rio Grande do Norte, Região Nordeste, 59015-001, Brasil"
+},
+"estruturada|1465 Rua Abreulandia|Natal|RN|Brasil": {
+"lat": -5.8488859,
+"lon": -35.2550846,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Abreulândia, Zona Oeste, Natal, Rio Grande do Norte, Região Nordeste, 59073-130, Brasil"
+},
+"estruturada|1024 Avenida Maranguape|Natal|RN|Brasil": {
+"lat": -5.7563612,
+"lon": -35.2637551,
+"tipo": "secondary",
+"categoria": "highway",
+"nome": "Avenida Maranguape, Boa Sorte, Nossa Senhora da Apresentação, Zona Norte, Natal, Rio Grande do Norte, Região Nordeste, 59114-035, Brasil"
+},
+"estruturada|46 Rua Acude Mendobim|Natal|RN|Brasil": {
+"lat": -5.7396568,
+"lon": -35.2332059,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Açude Mendobim, Conjunto Brasil Novo, Zona Norte, Natal, Rio Grande do Norte, Região Nordeste, 59133-560, Brasil"
+},
+"estruturada|144 Rua Araguaina|Natal|RN|Brasil": null,
+"Rua Araguaina, Planalto, Natal, RN, Brasil": null,
+"Rua Araguaina, Natal, RN, Brasil": null,
+"estruturada|126 Rua Maracaju|Natal|RN|Brasil": {
+"lat": -5.7455851,
+"lon": -35.2478267,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Maracaju, Santarém, Potengi, Natal, Rio Grande do Norte, Região Nordeste, 59123-470, Brasil"
+},
+"estruturada|175 Rua Tangara Da Serra|Natal|RN|Brasil": {
+"lat": -5.761717,
+"lon": -35.2764988,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Tangara da Serra, Parque dos Coqueiros, Zona Norte, Natal, Rio Grande do Norte, Região Nordeste, 59114-840, Brasil"
+},
+"Área Rural, Parazinho, RN, Brasil": null,
+"Parazinho, RN, Brasil": {
+"lat": -5.22597,
+"lon": -35.8403865,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "Parazinho, Rio Grande do Norte, Região Nordeste, 59586-000, Brasil"
+},
+"estruturada|2327 Avenida Ayrton Senna|Parnamirim|RN|Brasil": {
+"lat": -5.8886405,
+"lon": -35.1994744,
+"tipo": "primary",
+"categoria": "highway",
+"nome": "Avenida Ayrton Senna, Portelinha, Nova Parnamirim, Parnamirim, Rio Grande do Norte, Região Nordeste, 59151-720, Brasil"
+},
+"estruturada|135 Rodovia Br 101 Esq Com A Rua Aurino Vila|Parnamirim|RN|Brasil": null,
+"Rodovia Br 101 Esq Com A Rua Aurino Vila, Emaus, Parnamirim, RN, Brasil": null,
+"Rodovia Br 101 Esq Com A Rua Aurino Vila, Parnamirim, RN, Brasil": null,
+"Emaus, Parnamirim, RN, Brasil": {
+"lat": -5.878918,
+"lon": -35.2420081,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Emaús, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"estruturada|633 Rua Clayton Bezerra Dos Santos|Parnamirim|RN|Brasil": null,
+"Rua Clayton Bezerra Dos Santos, Nova Esperanca, Parnamirim, RN, Brasil": null,
+"Rua Clayton Bezerra Dos Santos, Parnamirim, RN, Brasil": null,
+"Nova Esperanca, Parnamirim, RN, Brasil": {
+"lat": -5.9458653,
+"lon": -35.278883,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Nova Esperança, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"estruturada|15 Rua Capim Santo|Parnamirim|RN|Brasil": null,
+"Rua Capim Santo, Nova Esperanca, Parnamirim, RN, Brasil": null,
+"Rua Capim Santo, Parnamirim, RN, Brasil": null,
+"estruturada|157 Rua Excombatente Ulisses Ramalho Farach|Parnamirim|RN|Brasil": null,
+"Rua Excombatente Ulisses Ramalho Farach, Nova Esperanca, Parnamirim, RN, Brasil": null,
+"Rua Excombatente Ulisses Ramalho Farach, Parnamirim, RN, Brasil": null,
+"estruturada|52 Rua Campo Limpo|Parnamirim|RN|Brasil": {
+"lat": -5.9430947,
+"lon": -35.2599482,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Campo Limpo, Cajupiranga, Parnamirim, Rio Grande do Norte, Região Nordeste, 59143-455, Brasil"
+},
+"estruturada|101 Rua Dilma Maria De Medeiros Lima|Santa Cruz|RN|Brasil": null,
+"Rua Dilma Maria De Medeiros Lima, Eldorado I, Santa Cruz, RN, Brasil": null,
+"Rua Dilma Maria De Medeiros Lima, Santa Cruz, RN, Brasil": null,
+"Eldorado I, Santa Cruz, RN, Brasil": null,
+"Santa Cruz, RN, Brasil": {
+"lat": -6.224752,
+"lon": -36.019297,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "Santa Cruz, Rio Grande do Norte, Região Nordeste, 59200-000, Brasil"
+},
+"estruturada|89 Rua Helena Nogueira|Santana do Serido|RN|Brasil": null,
+"Rua Helena Nogueira, Centro, Santana do Serido, RN, Brasil": null,
+"Rua Helena Nogueira, Santana do Serido, RN, Brasil": null,
+"Centro, Santana do Serido, RN, Brasil": {
+"lat": -6.7710585,
+"lon": -36.7340778,
+"tipo": "leisure",
+"categoria": "leisure",
+"nome": "Centro Cultural Felino Ivo Bezerra, RN-081, Santana do Seridó, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"estruturada|250 Avenida Sao Vicente De Paula|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7670724,
+"lon": -35.2971374,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Avenida São Vicente de Paula, Loteamento Nova Zelândia I e II, Olho d'Água, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59295-456, Brasil"
+},
+"estruturada|115 Rua Dom Pedro Ii|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7552953,
+"lon": -35.2986466,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Dom Pedro II, Loteamento Plaza Garden, Jardins, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59295-456, Brasil"
+},
+"estruturada|13 Rua Mauricio Fernandes|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7668301,
+"lon": -35.2796465,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Mauricio Fernandes de Oliveira, Golandim, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59114-840, Brasil"
+},
+"estruturada|240 Rua Odilon Costa De Almeida|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7577375,
+"lon": -35.3067802,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Odilon Costa de Almeida, Guajiru, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59293-750, Brasil"
+},
+"estruturada|329 Rua Ascendino Marcelino De Oliveira|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.74586,
+"lon": -35.3021382,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Ascendino Marcelino de Oliveira, Loteamento Cidade das Rosas I, Jardins, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59293-750, Brasil"
+},
+"estruturada|164 Rua Joao Ferreira De Mesquita|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7784748,
+"lon": -35.2938482,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua João Ferreira de Mesquita, Parque dos Ipês, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"estruturada|63 Rua Alzira Alexandre De Lima|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7897641,
+"lon": -35.2896721,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Alzira Alexandre de Lima, Regomoleiro, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"estruturada|265 Rua Joao Ferreira De Mesquita|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7784748,
+"lon": -35.2938482,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua João Ferreira de Mesquita, Parque dos Ipês, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"Rua Jose Francisco De Oliveira, Guajiru, São Gonçalo do Amarante, RN, Brasil": {
+"lat": -5.7594594,
+"lon": -35.304745,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua José Francisco de Oliveira, Guajiru, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59295-456, Brasil"
+},
+"estruturada|45 Rua Seb Benevides De Oliveira|São Gonçalo do Amarante|RN|Brasil": null,
+"Rua Seb Benevides De Oliveira, Jardim, São Gonçalo do Amarante, RN, Brasil": null,
+"Rua Seb Benevides De Oliveira, São Gonçalo do Amarante, RN, Brasil": null,
+"Jardim, São Gonçalo do Amarante, RN, Brasil": {
+"lat": -5.7768534,
+"lon": -35.2586859,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Jardim Lola, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"estruturada|310 Rua Maria Hipolito Da Rocha Felizardo|São Gonçalo do Amarante|RN|Brasil": null,
+"Rua Maria Hipolito Da Rocha Felizardo, Santa Terezinha, São Gonçalo do Amarante, RN, Brasil": null,
+"Rua Maria Hipolito Da Rocha Felizardo, São Gonçalo do Amarante, RN, Brasil": null,
+"estruturada|210 Rua Gerson Gomes Da Nobrega|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7475752,
+"lon": -35.2952592,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Gerson Gomes da Nóbrega, Loteamento Jardim, Jardins, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59295-456, Brasil"
+},
+"estruturada|465 Rua Francisco Caninde De Lima|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7447513,
+"lon": -35.3210959,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Francisco Caninde de Lima, Loteamento Jardim Botânico, Jardins, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59293-750, Brasil"
+},
+"estruturada|87 Rua Valdomiro Soares De Solto|São Gonçalo do Amarante|RN|Brasil": null,
+"Rua Valdomiro Soares De Solto, Jardins, São Gonçalo do Amarante, RN, Brasil": null,
+"Rua Valdomiro Soares De Solto, São Gonçalo do Amarante, RN, Brasil": null,
+"estruturada|215 Rua Sebastião Ferreira Lima|Tangará|RN|Brasil": {
+"lat": -6.201045,
+"lon": -35.8012275,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Sebastião Ferreira Lima, Tangará, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"estruturada|3 Rua Catanduba|Tangará|RN|Brasil": {
+"lat": -6.2003226,
+"lon": -35.8075721,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Catanduba, Tangará, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Muriú, Ceará-Mirim, RN, Brasil": {
+"lat": -5.5672381,
+"lon": -35.2404878,
+"tipo": "neighbourhood",
+"categoria": "place",
+"nome": "Muriú, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Ribeira, Natal, RN, Brasil": {
+"lat": -5.7767142,
+"lon": -35.2062156,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Ribeira, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Pajuçara, Natal, RN, Brasil": {
+"lat": -5.7372347,
+"lon": -35.2360433,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Pajuçara, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Jacumã, Ceará-Mirim, RN, Brasil": {
+"lat": -5.5822514,
+"lon": -35.2310067,
+"tipo": "neighbourhood",
+"categoria": "place",
+"nome": "Jacumã, Ceará-Mirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Redinha, Extremoz, RN, Brasil": {
+"lat": -5.7257384,
+"lon": -35.2071906,
+"tipo": "suburb",
+"categoria": "place",
+"nome": "Redinha Nova, Extremoz, Rio Grande do Norte, Região Nordeste, 59575-000, Brasil"
+},
+"Nova Descoberta, Natal, RN, Brasil": {
+"lat": -5.8269204,
+"lon": -35.1985475,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Nova Descoberta, Natal, Rio Grande do Norte, Região Nordeste, 59075-420, Brasil"
+},
+"Areia Preta, Natal, RN, Brasil": {
+"lat": -5.7869014,
+"lon": -35.1902633,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Areia Preta, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Potengi, Natal, RN, Brasil": {
+"lat": -5.7531864,
+"lon": -35.2524921,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Potengi, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Nossa Senhora de Nazaré, Natal, RN, Brasil": {
+"lat": -5.8174362,
+"lon": -35.2313961,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Nossa Senhora de Nazaré, Zona Oeste, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Tabatinga, Nísia Floresta, RN, Brasil": {
+"lat": -6.0590292,
+"lon": -35.1037216,
+"tipo": "village",
+"categoria": "boundary",
+"nome": "Tabatinga, Nísia Floresta, Rio Grande do Norte, Região Nordeste, 59164-000, Brasil"
+},
+"Passagem de Areia, Parnamirim, RN, Brasil": {
+"lat": -5.9114892,
+"lon": -35.2820106,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Passagem de Areia, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Rio do Fogo, RN, Brasil": {
+"lat": -5.2748534,
+"lon": -35.3825802,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "Rio do Fogo, Rio Grande do Norte, Região Nordeste, 59578-000, Brasil"
+},
+"Centro, Tibau, RN, Brasil": {
+"lat": -6.2275116,
+"lon": -35.0506931,
+"tipo": "tourism",
+"categoria": "tourism",
+"nome": "Praia do Centro, Avenida Baía dos Golfinhos, Pipa, Tibau do Sul, Rio Grande do Norte, Região Nordeste, 59179-000, Brasil"
+},
+"Vale do Sol, Parnamirim, RN, Brasil": {
+"lat": -5.9309304,
+"lon": -35.276164,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Vale do Sol, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Praia de Graçandu, RN, Brasil": {
+"lat": -5.6532008,
+"lon": -35.2169322,
+"tipo": "beach",
+"categoria": "natural",
+"nome": "Praia de Graçandu, Pitangui, Extremoz, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Emaús, Parnamirim, RN, Brasil": {
+"lat": -5.878918,
+"lon": -35.2420081,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Emaús, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Camurupim, Nísia Floresta, RN, Brasil": {
+"lat": -6.0839085,
+"lon": -35.1040435,
+"tipo": "village",
+"categoria": "boundary",
+"nome": "Camurupim, Nísia Floresta, Rio Grande do Norte, Região Nordeste, 59164-000, Brasil"
+},
+"Ponta Negra, Parnamirim, RN, Brasil": {
+"lat": -5.8873096,
+"lon": -35.2028608,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Praia de Ponta Negra, Nova Parnamirim, Parnamirim, Rio Grande do Norte, Região Nordeste, 59151-720, Brasil"
+},
+"Aeroporto, Parnamirim, RN, Brasil": {
+"lat": -5.8826468,
+"lon": -35.2550853,
+"tipo": "railway",
+"categoria": "railway",
+"nome": "Jardim Aeroporto, Rua Refesa, Parque Industrial, Emaús, Parnamirim, Rio Grande do Norte, Região Nordeste, 59149-360, Brasil"
+},
+"Cajupiranga, Tibau do Sul, RN, Brasil": null,
+"Dix-Sept Rosado, Natal, RN, Brasil": {
+"lat": -5.8089827,
+"lon": -35.2272512,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Dix-Sept Rosado, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Rosa dos Ventos, Parnamirim, RN, Brasil": {
+"lat": -5.9234559,
+"lon": -35.2767906,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Rosa dos Ventos, Parnamirim, Rio Grande do Norte, Região Nordeste, 59141-730, Brasil"
+},
+"Santa Tereza, Macaíba, RN, Brasil": null,
+"Centro, Mossoró, RN, Brasil": {
+"lat": -5.192053,
+"lon": -37.3413511,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Centro, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Lagoa Azul, Natal, RN, Brasil": {
+"lat": -5.7233255,
+"lon": -35.2614748,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Lagoa Azul, Zona Norte, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Felipe Camarão, Natal, RN, Brasil": {
+"lat": -5.8257002,
+"lon": -35.2547225,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Felipe Camarão, Natal, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Guarapes, Natal, RN, Brasil": {
+"lat": -5.8366106,
+"lon": -35.271913,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Guarapes, Natal, Rio Grande do Norte, Região Nordeste, 59074-400, Brasil"
+},
+"Bela Parnamirim, Parnamirim, RN, Brasil": {
+"lat": -5.9222141,
+"lon": -35.2882086,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Bela Parnamirim, Parnamirim, Rio Grande do Norte, Região Nordeste, 59142-250, Brasil"
+},
+"Jardim Planalto, Parnamirim, RN, Brasil": {
+"lat": -5.925657,
+"lon": -35.2534017,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Jardim Planalto, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Cidade Verde, Parnamirim, RN, Brasil": {
+"lat": -5.8927541,
+"lon": -35.1938336,
+"tipo": "neighbourhood",
+"categoria": "place",
+"nome": "Cidade Verde, Nova Parnamirim, Parnamirim, Rio Grande do Norte, Região Nordeste, 59152-130, Brasil"
+},
+"Monte Castelo, Parnamirim, RN, Brasil": {
+"lat": -5.9076321,
+"lon": -35.2654053,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Monte Castelo, Parnamirim, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Santo Antônio, São Gonçalo do Amarante, RN, Brasil": {
+"lat": -5.7898721,
+"lon": -35.3088462,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Santo Antônio do Potengi, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"Dix-Sept Rosado, Mossoró, RN, Brasil": {
+"lat": -5.2014882,
+"lon": -37.3649222,
+"tipo": "aeroway",
+"categoria": "aeroway",
+"nome": "Dix-sept Rosado, Rua Zeca Medeiros, Lagoa do Mato, Mossoró, Rio Grande do Norte, Região Nordeste, 59604-200, Brasil"
+},
+"Doze Anos, Mossoró, RN, Brasil": {
+"lat": -5.1897814,
+"lon": -37.3507153,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Doze Anos, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Sumaré, Mossoró, RN, Brasil": {
+"lat": -5.2331156,
+"lon": -37.3370185,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Alto do Sumaré, Mossoró, Rio Grande do Norte, Região Nordeste, 59634-172, Brasil"
+},
+"Planalto, Mossoró, RN, Brasil": {
+"lat": -5.2199344,
+"lon": -37.3384363,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Planalto 13 de Maio, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Paredões, Mossoró, RN, Brasil": {
+"lat": -5.1800072,
+"lon": -37.3305597,
+"tipo": "suburb",
+"categoria": "boundary",
+"nome": "Paredões, Mossoró, Rio Grande do Norte, Região Nordeste, Brasil"
+},
+"Presidente Costa e Silva, Mossoró, RN, Brasil": {
+"lat": -5.1514684,
+"lon": -37.3646801,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Avenida Presidente Costa e Silva, Abolição, Mossoró, Rio Grande do Norte, Região Nordeste, 59615-035, Brasil"
+},
+"São Miguel do Gostoso, RN, Brasil": {
+"lat": -5.1230207,
+"lon": -35.6353882,
+"tipo": "municipality",
+"categoria": "boundary",
+"nome": "São Miguel do Gostoso, Rio Grande do Norte, Região Nordeste, 59585-000, Brasil"
+},
+"estruturada|248 Rua Joao B. W. De Sa Leitao|Assú|RN|Brasil": null,
+"Rua Joao B. W. De Sa Leitao, Açu, Assú, RN, Brasil": null,
+"Rua Joao B. W. De Sa Leitao, Assú, RN, Brasil": null,
+"Açu, Assú, RN, Brasil": {
+"lat": -5.5967456,
+"lon": -37.0113996,
+"tipo": "city_district",
+"categoria": "boundary",
+"nome": "Assu, Rio Grande do Norte, Região Nordeste, 59650-000, Brasil"
+},
+"Rua Luiz Lucas Da Fonseca, Centro, Carnaubais, RN, Brasil": null,
+"Centro, Carnaubais, RN, Brasil": null,
+"estruturada|28 Rua Lourival Fonseca|Carnaubais|RN|Brasil": null,
+"estruturada|250 Rua Princesa Maria Barbara|Ceará-Mirim|RN|Brasil": null,
+"Rua Princesa Maria Barbara, Massaranduba, Ceará-Mirim, RN, Brasil": null,
+"Rua Princesa Maria Barbara, Ceará-Mirim, RN, Brasil": null,
+"estruturada|80 Rua Hermes Dantas|Ceará-Mirim|RN|Brasil": null,
+"estruturada|552 Rua Antonio Alcivan Alves Da Silva|Mossoró|RN|Brasil": {
+"lat": -5.2178799,
+"lon": -37.3385314,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Antônio Alcivan Alves da Silva, Planalto 13 de Maio, Mossoró, Rio Grande do Norte, Região Nordeste, 59631-387, Brasil"
+},
+"estruturada|40 Rua Luiz De Franca Tito Jacome|Mossoró|RN|Brasil": {
+"lat": -5.1358802,
+"lon": -37.3616876,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Luiz de França Tito Jácome, Abolição, Mossoró, Rio Grande do Norte, Região Nordeste, 59615-035, Brasil"
+},
+"Rua Noemia Silva Orane, Regomoleiro, São Gonçalo do Amarante, RN, Brasil": {
+"lat": -5.791798,
+"lon": -35.2956686,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Noêmia Silva Orane, Regomoleiro, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
+},
+"estruturada|44 Rua Irma Maria Cristofora Duarte|São Gonçalo do Amarante|RN|Brasil": {
+"lat": -5.7792059,
+"lon": -35.2940413,
+"tipo": "residential",
+"categoria": "highway",
+"nome": "Rua Irmã Maria Cristófora Duarte, Santa Beatriz, Parque dos Ipês, São Gonçalo do Amarante, Rio Grande do Norte, Região Nordeste, 59298-169, Brasil"
 }
 }
